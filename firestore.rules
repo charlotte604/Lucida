@@ -20,11 +20,29 @@ service cloud.firestore {
     // 1. Lucida public early-access waitlist (index.html):
     //    Create-only by anonymous Firebase Auth session, one doc per UID.
     match /waitlist/{uid} {
+      function isValidOptionalUtm(key) {
+        return !(key in request.resource.data)
+          || (
+            request.resource.data[key] is string
+            && request.resource.data[key].size() >= 1
+            && request.resource.data[key].size() <= 64
+            && request.resource.data[key].matches('^[a-z0-9._-]+$')
+          );
+      }
+
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider == 'anonymous'
         && request.resource.data.keys().hasAll(['email', 'consent', 'consentVersion', 'createdAt'])
-        && request.resource.data.keys().hasOnly(['email', 'consent', 'consentVersion', 'createdAt'])
+        && request.resource.data.keys().hasOnly([
+          'email',
+          'consent',
+          'consentVersion',
+          'createdAt',
+          'utm_source',
+          'utm_medium',
+          'utm_campaign'
+        ])
         && request.resource.data.email is string
         && request.resource.data.email.size() >= 5
         && request.resource.data.email.size() <= 254
@@ -32,7 +50,10 @@ service cloud.firestore {
         && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
         && request.resource.data.consent == true
         && request.resource.data.consentVersion == 'beta-invite-v1'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && isValidOptionalUtm('utm_source')
+        && isValidOptionalUtm('utm_medium')
+        && isValidOptionalUtm('utm_campaign');
 
       allow read, update, delete: if false;
     }

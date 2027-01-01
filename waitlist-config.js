@@ -11,6 +11,7 @@ window.LUCIDA_WAITLIST = Object.freeze({
     appId: "1:493106668856:web:4153850fa341bcaea24dcd"
   }),
   recaptchaSiteKey: "6Lc_Q1YuAAAAAO1rNsSGcoIHuMpDSnhCEtrxbI9e",
+  ga4MeasurementId: "G-JFXX8F1F1W",
   privacyUrl: "./privacy.html",
   emulator: null
 });

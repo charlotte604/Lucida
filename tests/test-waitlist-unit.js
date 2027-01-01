@@ -22,11 +22,19 @@ assert.equal((html.match(/href="#waitlist"/g) || []).length, 2, "Top nav and foo
 assert(!html.includes('href="./app.html"'), "Landing page must not route CTAs directly to app.html");
 assert(html.includes('id="waitlist-fields" disabled'), "Fieldset must start disabled until JS initializes");
 assert(html.includes('id="waitlist-hp"'), "Honeypot input must be present");
+assert(html.includes('data-cta-location="nav"'), "Top nav CTA must include data-cta-location");
+assert(html.includes('data-cta-location="footer"'), "Footer CTA must include data-cta-location");
+assert(html.includes('data-cta-location="waitlist_form"'), "Form submit CTA must include data-cta-location");
 assert(privacyHtml.includes("beta-invite-v1"), "Privacy notice must reference consent version");
 assert(privacyHtml.includes("hello.lucida@clarionlab.ai"), "Privacy notice must include approved contact email");
+assert(privacyHtml.includes("utm_source"), "Privacy notice must disclose UTM parameters");
+assert(privacyHtml.includes("Google Analytics 4"), "Privacy notice must disclose GA4 analytics & cookies");
 assert(!privacyHtml.includes("PENDING_APPROVAL"), "Privacy notice must not contain placeholder text");
 assert(!privacyHtml.includes("Draft pending founder review"), "Privacy notice must not show draft banner");
 assert(rules.includes("allow read, update, delete: if false;"), "Firestore rules must deny read/update/delete");
+assert(rules.includes("isValidOptionalUtm('utm_source')"), "Firestore rules must validate optional utm_source");
+assert(rules.includes("isValidOptionalUtm('utm_medium')"), "Firestore rules must validate optional utm_medium");
+assert(rules.includes("isValidOptionalUtm('utm_campaign')"), "Firestore rules must validate optional utm_campaign");
 
 // 2. Live production config verification (public Firebase web keys + reCAPTCHA site key, no emulator/placeholders)
 const defaultWin = {};
@@ -35,6 +43,7 @@ assert.equal(defaultWin.LUCIDA_WAITLIST.enabled, true, "Production config must h
 assert.equal(defaultWin.LUCIDA_WAITLIST.firebase.projectId, "lucida-a1beb");
 assert(defaultWin.LUCIDA_WAITLIST.firebase.apiKey && !defaultWin.LUCIDA_WAITLIST.firebase.apiKey.startsWith("PASTE_"));
 assert(defaultWin.LUCIDA_WAITLIST.recaptchaSiteKey && !defaultWin.LUCIDA_WAITLIST.recaptchaSiteKey.startsWith("PASTE_"));
+assert(/^G-[A-Z0-9]+$/i.test(defaultWin.LUCIDA_WAITLIST.ga4MeasurementId), "Production config must include valid GA4 measurementId");
 assert.equal(defaultWin.LUCIDA_WAITLIST.privacyUrl, "./privacy.html");
 assert.equal(defaultWin.LUCIDA_WAITLIST.emulator, null);
 assert(Object.isFrozen(defaultWin.LUCIDA_WAITLIST));
@@ -49,6 +58,7 @@ function createFixture(options = {}) {
       emulator: null
     },
     location = { href: "https://lucida.clarionlab.ai/", hostname: "lucida.clarionlab.ai", origin: "https://lucida.clarionlab.ai" },
+    sessionStore = {},
     failImportOnce = false,
     failWrite = false,
     hangWrite = false,
@@ -143,9 +153,35 @@ function createFixture(options = {}) {
     }
   };
 
+  const injectedScripts = [];
+  const ctaNodes = ["nav", "waitlist_form", "footer"].map((loc) => ({
+    location: loc,
+    listeners: {},
+    getAttribute(k) {
+      return k === "data-cta-location" ? loc : null;
+    },
+    addEventListener(name, fn) {
+      this.listeners[name] = fn;
+    }
+  }));
+
+  const sessionStorageMock = {
+    getItem: (k) => (Object.prototype.hasOwnProperty.call(sessionStore, k) ? sessionStore[k] : null),
+    setItem: (k, v) => {
+      sessionStore[k] = String(v);
+    }
+  };
+
+  const win = { LUCIDA_WAITLIST: config, location, sessionStorage: sessionStorageMock };
   const context = {
-    document: { getElementById: get },
-    window: { LUCIDA_WAITLIST: config, location },
+    document: {
+      getElementById: get,
+      querySelectorAll: (sel) => (sel === "[data-cta-location]" ? ctaNodes : []),
+      querySelector: () => null,
+      createElement: (tag) => ({ tagName: tag, async: false, src: "" }),
+      head: { appendChild: (el) => injectedScripts.push(el) }
+    },
+    window: win,
     URL,
     setTimeout,
     clearTimeout,
@@ -171,7 +207,7 @@ function createFixture(options = {}) {
     get("waitlist-consent").checked = true;
   };
 
-  return { get, submit, fill, calls, imports, appCheckCalls, emulatorCalls };
+  return { get, submit, fill, calls, imports, appCheckCalls, emulatorCalls, ctaNodes, injectedScripts, win, sessionStore };
 }
 
 (async () => {
@@ -363,7 +399,117 @@ function createFixture(options = {}) {
     assert.equal(fEmu.emulatorCalls.length, 2);
   }
 
-  console.log("ALL UNIT & GUARDRAIL TESTS PASSED (A-F).");
+  // Test G: UTM capture, sessionStorage persistence, sanitization, and Firestore payload
+  {
+    const sharedSession = {};
+    const liveCfg = {
+      enabled: true,
+      consentVersion: "beta-invite-v1",
+      firebase: { apiKey: "k", authDomain: "a.firebaseapp.com", projectId: "p", appId: "1:1:web:1" },
+      recaptchaSiteKey: "site-key-123",
+      ga4MeasurementId: "G-JFXX8F1F1W",
+      privacyUrl: "./privacy.html",
+      emulator: null
+    };
+
+    const f1 = createFixture({
+      config: liveCfg,
+      sessionStore: sharedSession,
+      location: {
+        href: "https://lucida.clarionlab.ai/?utm_source=Instagram&utm_medium=Social&utm_campaign=early_access",
+        hostname: "lucida.clarionlab.ai",
+        origin: "https://lucida.clarionlab.ai"
+      }
+    });
+    assert(sharedSession.lucida_waitlist_utm_v1, "UTM params should persist in sessionStorage");
+
+    // Simulate subsequent navigation without query params (e.g. hash scroll / reload)
+    const f2 = createFixture({
+      config: liveCfg,
+      sessionStore: sharedSession,
+      location: {
+        href: "https://lucida.clarionlab.ai/#waitlist",
+        hostname: "lucida.clarionlab.ai",
+        origin: "https://lucida.clarionlab.ai"
+      }
+    });
+    f2.fill("  UTM.User@Example.INVALID ");
+    await f2.submit();
+    assert.equal(f2.calls.length, 1);
+    assert.deepEqual({ ...f2.calls[0].body }, {
+      email: "utm.user@example.invalid",
+      consent: true,
+      consentVersion: "beta-invite-v1",
+      createdAt: "SERVER_TIME",
+      utm_source: "instagram",
+      utm_medium: "social",
+      utm_campaign: "early_access"
+    });
+
+    // Malicious / invalid UTM characters are dropped instead of breaking Firestore rules
+    const fBadUtm = createFixture({
+      config: liveCfg,
+      location: {
+        href: "https://lucida.clarionlab.ai/?utm_source=<script>&utm_medium=social",
+        hostname: "lucida.clarionlab.ai",
+        origin: "https://lucida.clarionlab.ai"
+      }
+    });
+    fBadUtm.fill("clean@example.invalid");
+    await fBadUtm.submit();
+    assert.equal(fBadUtm.calls[0].body.utm_source, undefined, "Invalid UTM value must be dropped");
+    assert.equal(fBadUtm.calls[0].body.utm_medium, "social");
+  }
+
+  // Test H: GA4 events (page_view via config, cta_click with cta_location, waitlist_submit_success) with ZERO PII
+  {
+    const fGa = createFixture({
+      config: {
+        enabled: true,
+        consentVersion: "beta-invite-v1",
+        firebase: { apiKey: "k", authDomain: "a.firebaseapp.com", projectId: "p", appId: "1:1:web:1" },
+        recaptchaSiteKey: "site-key-123",
+        ga4MeasurementId: "G-JFXX8F1F1W",
+        privacyUrl: "./privacy.html",
+        emulator: null
+      },
+      location: {
+        href: "https://lucida.clarionlab.ai/?utm_source=threads&utm_medium=social&utm_campaign=early_access",
+        hostname: "lucida.clarionlab.ai",
+        origin: "https://lucida.clarionlab.ai"
+      }
+    });
+
+    assert.equal(fGa.injectedScripts.length, 1, "GA4 gtag.js script should be injected once");
+    assert(fGa.injectedScripts[0].src.includes("G-JFXX8F1F1W"));
+
+    const configEntry = fGa.win.dataLayer.find((args) => args[0] === "config" && args[1] === "G-JFXX8F1F1W");
+    assert(configEntry && configEntry[2].send_page_view === true, "GA4 config must enable page_view");
+
+    // Click nav CTA and footer CTA
+    fGa.ctaNodes[0].listeners.click();
+    fGa.ctaNodes[2].listeners.click();
+    const ctaEvents = fGa.win.dataLayer.filter((args) => args[0] === "event" && args[1] === "cta_click");
+    assert.equal(ctaEvents.length, 2);
+    assert.equal(ctaEvents[0][2].cta_location, "nav");
+    assert.equal(ctaEvents[0][2].utm_source, "threads");
+    assert.equal(ctaEvents[1][2].cta_location, "footer");
+
+    // Submit form -> waitlist_submit_success with ZERO email/PII
+    fGa.fill("secret.pii@example.invalid");
+    await fGa.submit();
+    const submitEvent = fGa.win.dataLayer.find((args) => args[0] === "event" && args[1] === "waitlist_submit_success");
+    assert(submitEvent, "waitlist_submit_success event must fire on successful submit");
+    assert.equal(submitEvent[2].utm_source, "threads");
+    assert.equal(submitEvent[2].utm_medium, "social");
+    assert.equal(submitEvent[2].utm_campaign, "early_access");
+
+    const serializedDataLayer = JSON.stringify(fGa.win.dataLayer);
+    assert(!serializedDataLayer.includes("secret.pii@example.invalid"), "Email PII must NEVER appear in GA4 dataLayer");
+    assert(!serializedDataLayer.includes("anon-uid-123"), "UID must NEVER appear in GA4 dataLayer");
+  }
+
+  console.log("ALL UNIT & GUARDRAIL TESTS PASSED (A-H).");
 })().catch((err) => {
   console.error(err);
   process.exitCode = 1;

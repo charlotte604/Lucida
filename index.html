@@ -51,7 +51,7 @@
       <nav class="flex items-center gap-5 sm:gap-7 text-xs sm:text-sm font-medium text-slate-300">
         <a href="#how-it-works" class="hover:text-white transition">Features</a>
         <a href="#about" class="hover:text-white transition">About</a>
-        <a href="#waitlist" class="px-3.5 py-1.5 rounded-full bg-teal-400/15 hover:bg-teal-400/25 border border-teal-400/40 text-teal-300 font-semibold transition">
+        <a href="#waitlist" data-cta-location="nav" class="px-3.5 py-1.5 rounded-full bg-teal-400/15 hover:bg-teal-400/25 border border-teal-400/40 text-teal-300 font-semibold transition">
           Get Early Access
         </a>
       </nav>
@@ -165,7 +165,7 @@
               <a id="waitlist-privacy" hidden target="_blank" rel="noopener noreferrer" class="text-teal-300 underline hover:text-teal-200 transition">Privacy notice</a>
             </span>
           </label>
-          <button id="waitlist-submit" type="submit" class="cta-btn w-full inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-slate-950 font-bold text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed">Get Early Access</button>
+          <button id="waitlist-submit" type="submit" data-cta-location="waitlist_form" class="cta-btn w-full inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-slate-950 font-bold text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed">Get Early Access</button>
           <p id="waitlist-status" role="status" aria-live="polite" class="text-xs text-slate-400 leading-relaxed">Early access signup is not yet active.</p>
         </fieldset>
       </form>
@@ -176,7 +176,7 @@
   <footer class="border-t border-slate-800/80 py-8 px-5 sm:px-8">
     <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
       <p>© 2026 Clarion Lab. All rights reserved.</p>
-      <a href="#waitlist" class="hover:text-teal-300 transition">Get Early Access →</a>
+      <a href="#waitlist" data-cta-location="footer" class="hover:text-teal-300 transition">Get Early Access →</a>
     </div>
   </footer>
 

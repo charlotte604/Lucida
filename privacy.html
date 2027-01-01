@@ -52,13 +52,27 @@
         <h2 class="text-base sm:text-lg font-bold text-white mb-2">1. Information We Collect</h2>
         <p>
           When you join the Lucida beta early-access list, Clarion Lab collects only the email address you submit,
-          your affirmative consent status, the consent version identifier, and the submission timestamp.
+          your affirmative consent status, the consent version identifier, the submission timestamp, and—if you arrived
+          via a campaign link—non-identifying referral campaign parameters (<code class="text-teal-300">utm_source</code>,
+          <code class="text-teal-300">utm_medium</code>, <code class="text-teal-300">utm_campaign</code>) so we can
+          understand which channels introduce visitors to Lucida.
           We do <strong class="text-white">not</strong> collect health, biometric, calendar, or journal data on this waitlist.
         </p>
       </section>
 
       <section>
-        <h2 class="text-base sm:text-lg font-bold text-white mb-2">2. How We Use Your Email</h2>
+        <h2 class="text-base sm:text-lg font-bold text-white mb-2">2. Anonymous Traffic Analytics (Google Analytics 4)</h2>
+        <p>
+          We use Google Analytics 4 (GA4) to understand aggregate landing-page visits, CTA button clicks, and
+          early-access signup completions by referral channel. GA4 uses browser cookies and pseudonymous client
+          identifiers to measure aggregate traffic. We do <strong class="text-white">not</strong> send your email address
+          or other personally identifiable information (PII) to GA4. You can limit or clear analytics cookies anytime
+          through your browser settings.
+        </p>
+      </section>
+
+      <section>
+        <h2 class="text-base sm:text-lg font-bold text-white mb-2">3. How We Use Your Email</h2>
         <p>
           We use your email solely to send beta invitation notices and onboarding updates for the
           Lucida 15-Day Pattern Discovery cohort. Joining the waitlist expresses interest and does not
@@ -67,7 +81,7 @@
       </section>
 
       <section>
-        <h2 class="text-base sm:text-lg font-bold text-white mb-2">3. Storage &amp; Protection</h2>
+        <h2 class="text-base sm:text-lg font-bold text-white mb-2">4. Storage &amp; Protection</h2>
         <p>
           Waitlist entries are stored in Google Cloud Firestore (Firebase) using create-only security rules.
           Public visitors cannot read, list, modify, or delete submitted entries. Access is restricted to
@@ -76,7 +90,7 @@
       </section>
 
       <section>
-        <h2 class="text-base sm:text-lg font-bold text-white mb-2">4. Retention &amp; Deletion Requests</h2>
+        <h2 class="text-base sm:text-lg font-bold text-white mb-2">5. Retention &amp; Deletion Requests</h2>
         <p>
           We retain waitlist emails until the initial beta invitation process concludes or until you request removal.
           To request access to or deletion of your waitlist email, contact Clarion Lab at

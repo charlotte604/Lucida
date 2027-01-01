@@ -19,6 +19,10 @@
       ? config.consentVersion.trim()
       : "beta-invite-v1";
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
+  const UTM_VALUE_REGEX = /^[a-z0-9._-]{1,64}$/;
+  const UTM_STORAGE_KEY = "lucida_waitlist_utm_v1";
+  const GA4_ID_REGEX = /^G-[A-Z0-9]+$/i;
   const SUBMIT_TIMEOUT_MS = 12000;
   const FIREBASE_KEYS = ["apiKey", "authDomain", "projectId", "appId"];
   const DEFAULT_SUBMIT_LABEL = (submit.textContent || "").trim() || "Get Early Access";
@@ -28,6 +32,56 @@
   let servicePromise = null;
   let appCheckInitialized = false;
   let emulatorsConnected = false;
+
+  function sanitizeUtmValue(raw) {
+    if (typeof raw !== "string") return null;
+    const normalized = raw.trim().toLowerCase().slice(0, 64);
+    return UTM_VALUE_REGEX.test(normalized) ? normalized : null;
+  }
+
+  function readAndPersistUtmParams() {
+    const fromUrl = {};
+    try {
+      const href = window.location && window.location.href;
+      if (href) {
+        const params = new URL(href).searchParams;
+        for (const key of UTM_KEYS) {
+          const clean = sanitizeUtmValue(params.get(key));
+          if (clean) fromUrl[key] = clean;
+        }
+      }
+    } catch (_) {}
+
+    if (Object.keys(fromUrl).length > 0) {
+      try {
+        if (window.sessionStorage && typeof window.sessionStorage.setItem === "function") {
+          window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(fromUrl));
+        }
+      } catch (_) {}
+      return fromUrl;
+    }
+
+    try {
+      if (window.sessionStorage && typeof window.sessionStorage.getItem === "function") {
+        const savedRaw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
+        if (savedRaw) {
+          const parsed = JSON.parse(savedRaw);
+          if (parsed && typeof parsed === "object") {
+            const restored = {};
+            for (const key of UTM_KEYS) {
+              const clean = sanitizeUtmValue(parsed[key]);
+              if (clean) restored[key] = clean;
+            }
+            return restored;
+          }
+        }
+      }
+    } catch (_) {}
+
+    return {};
+  }
+
+  const utmParams = readAndPersistUtmParams();
 
   function isLocalHost() {
     const host = window.location && window.location.hostname;
@@ -98,6 +152,76 @@
       hasValidFirebase &&
       hasAppCheckOrEmulator
   );
+
+  const ga4MeasurementId =
+    !emulatorConfig &&
+    typeof config.ga4MeasurementId === "string" &&
+    GA4_ID_REGEX.test(config.ga4MeasurementId.trim())
+      ? config.ga4MeasurementId.trim()
+      : "";
+
+  function initAnalytics() {
+    if (!ga4MeasurementId) return;
+    window.dataLayer = Array.isArray(window.dataLayer) ? window.dataLayer : [];
+    if (typeof window.gtag !== "function") {
+      window.gtag = function gtag() {
+        window.dataLayer.push(arguments);
+      };
+    }
+    window.gtag("js", new Date());
+    window.gtag("config", ga4MeasurementId, {
+      send_page_view: true,
+      anonymize_ip: true
+    });
+    if (
+      typeof document.createElement === "function" &&
+      document.head &&
+      typeof document.head.appendChild === "function"
+    ) {
+      const existing =
+        typeof document.querySelector === "function" &&
+        document.querySelector(`script[src*="googletagmanager.com/gtag/js?id=${ga4MeasurementId}"]`);
+      if (!existing) {
+        const tag = document.createElement("script");
+        tag.async = true;
+        tag.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4MeasurementId)}`;
+        document.head.appendChild(tag);
+      }
+    }
+  }
+
+  function trackAnalyticsEvent(eventName, extra = {}) {
+    if (!ga4MeasurementId || typeof window.gtag !== "function") return;
+    const payload = {};
+    for (const key of UTM_KEYS) {
+      if (utmParams[key]) payload[key] = utmParams[key];
+    }
+    for (const [key, val] of Object.entries(extra || {})) {
+      // Never send email or any PII fields to analytics.
+      if (key === "email" || key === "uid" || key === "user_id") continue;
+      if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+        payload[key] = val;
+      }
+    }
+    window.gtag("event", eventName, payload);
+  }
+
+  initAnalytics();
+
+  if (typeof document.querySelectorAll === "function") {
+    const ctaNodes = document.querySelectorAll("[data-cta-location]");
+    ctaNodes.forEach((node) => {
+      if (node && typeof node.addEventListener === "function") {
+        node.addEventListener("click", () => {
+          const loc =
+            typeof node.getAttribute === "function"
+              ? node.getAttribute("data-cta-location") || "unknown"
+              : "unknown";
+          trackAnalyticsEvent("cta_click", { cta_location: loc });
+        });
+      }
+    });
+  }
 
   if (privacy && privacyUrl) {
     privacy.href = privacyUrl.href;
@@ -259,15 +383,24 @@
       }
 
       // Single create per anonymous UID enforced by Firestore Security Rules.
+      const waitlistPayload = {
+        email: address,
+        consent: true,
+        consentVersion: CONSENT_VERSION,
+        createdAt: svc.db.serverTimestamp()
+      };
+      for (const key of UTM_KEYS) {
+        if (utmParams[key]) waitlistPayload[key] = utmParams[key];
+      }
+
       await withTimeout(
-        svc.db.setDoc(svc.db.doc(svc.store, "waitlist", user.uid), {
-          email: address,
-          consent: true,
-          consentVersion: CONSENT_VERSION,
-          createdAt: svc.db.serverTimestamp()
-        }),
+        svc.db.setDoc(svc.db.doc(svc.store, "waitlist", user.uid), waitlistPayload),
         SUBMIT_TIMEOUT_MS
       );
+
+      trackAnalyticsEvent("waitlist_submit_success", {
+        consent_version: CONSENT_VERSION
+      });
 
       submitted = true;
       form.reset();
