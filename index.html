@@ -51,8 +51,8 @@
       <nav class="flex items-center gap-5 sm:gap-7 text-xs sm:text-sm font-medium text-slate-300">
         <a href="#how-it-works" class="hover:text-white transition">Features</a>
         <a href="#about" class="hover:text-white transition">About</a>
-        <a href="./app.html" class="px-3.5 py-1.5 rounded-full bg-teal-400/15 hover:bg-teal-400/25 border border-teal-400/40 text-teal-300 font-semibold transition">
-          Try Lucida
+        <a href="#waitlist" class="px-3.5 py-1.5 rounded-full bg-teal-400/15 hover:bg-teal-400/25 border border-teal-400/40 text-teal-300 font-semibold transition">
+          Get Early Access
         </a>
       </nav>
     </div>
@@ -138,16 +138,37 @@
       </h2>
     </section>
 
-    <!-- CTA -->
-    <section class="max-w-2xl mx-auto px-5 sm:px-8 pb-24 text-center">
-      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3.5">Ready to know more?</h2>
-      <p class="text-sm sm:text-base text-slate-400 leading-relaxed mb-7">
-        Only 15 seats available for our <span class="text-slate-200 font-medium">15-Day Pattern Discovery</span><br />
-        Be the first to know your hidden patterns
+    <!-- CTA / WAITLIST -->
+    <section id="waitlist" class="max-w-2xl mx-auto px-5 sm:px-8 pb-24 text-center scroll-mt-24">
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3.5">Ready to see your hidden patterns?</h2>
+      <p class="text-sm sm:text-base text-slate-400 leading-relaxed mb-3">
+        We’re opening our <span class="text-slate-200 font-medium">15-Day Pattern Discovery</span> to a small first cohort.<br />
+        Leave your email to get invited first as the beta becomes available.
       </p>
-      <a href="./app.html" class="cta-btn inline-flex items-center justify-center px-8 py-3.5 rounded-full text-slate-950 font-bold text-sm sm:text-base">
-        Start My 15-Day Discovery
-      </a>
+      <p class="text-xs text-teal-300/90 font-medium tracking-wide mb-7">
+        10 sec/day · Invite-only first cohort · Email only, no spam
+      </p>
+      <form id="waitlist-form" class="mockup-card max-w-md mx-auto p-5 sm:p-7 rounded-2xl text-left" novalidate>
+        <fieldset id="waitlist-fields" disabled class="space-y-4">
+          <div>
+            <label for="waitlist-email" class="block text-sm font-medium text-slate-200 mb-2">Email address</label>
+            <input id="waitlist-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="you@example.com" aria-describedby="waitlist-status"
+              class="w-full bg-slate-950/70 border border-slate-600 rounded-xl px-4 py-3 text-slate-100 text-base placeholder:text-slate-500 focus:outline-none focus:border-teal-300 focus:ring-2 focus:ring-teal-400/20" />
+          </div>
+          <div class="sr-only" aria-hidden="true">
+            <label for="waitlist-hp">Website</label>
+            <input id="waitlist-hp" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+          <label class="flex items-start gap-3 text-xs sm:text-sm text-slate-300 leading-relaxed cursor-pointer">
+            <input id="waitlist-consent" name="consent" type="checkbox" required class="mt-1 h-4 w-4 shrink-0 accent-teal-400" />
+            <span>I agree to Clarion Lab using my email to contact me about the Lucida beta.
+              <a id="waitlist-privacy" hidden target="_blank" rel="noopener noreferrer" class="text-teal-300 underline hover:text-teal-200 transition">Privacy notice</a>
+            </span>
+          </label>
+          <button id="waitlist-submit" type="submit" class="cta-btn w-full inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-slate-950 font-bold text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed">Get Early Access</button>
+          <p id="waitlist-status" role="status" aria-live="polite" class="text-xs text-slate-400 leading-relaxed">Early access signup is not yet active.</p>
+        </fieldset>
+      </form>
     </section>
   </main>
 
@@ -155,9 +176,11 @@
   <footer class="border-t border-slate-800/80 py-8 px-5 sm:px-8">
     <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
       <p>© 2026 Clarion Lab. All rights reserved.</p>
-      <a href="./app.html" class="hover:text-teal-300 transition">Launch Lucida App →</a>
+      <a href="#waitlist" class="hover:text-teal-300 transition">Get Early Access →</a>
     </div>
   </footer>
 
+  <script src="./waitlist-config.js" defer></script>
+  <script src="./waitlist.js" defer></script>
 </body>
 </html>
