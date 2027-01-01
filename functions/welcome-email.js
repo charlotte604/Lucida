@@ -5,7 +5,7 @@ const SENDER_HEADER = `Charlotte at Lucida <${SENDER_EMAIL}>`;
 const PRIVACY_URL = "https://lucida.clarionlab.ai/privacy.html";
 const LANDING_URL = "https://lucida.clarionlab.ai";
 const APP_URL = "https://lucida.clarionlab.ai/app.html";
-const LOGO_URL = "https://lucida.clarionlab.ai/assets/lucida-logo.png";
+const LOGO_URL = "https://lucida.clarionlab.ai/assets/lucida-logo-light.png";
 
 /**
  * Build the Lucida Early Access founder welcome letter with direct Beta App link.
@@ -75,9 +75,7 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td style="vertical-align:middle;padding-right:10px;">
-                    <div style="width:28px;height:28px;border-radius:8px;background-color:#0b1019;text-align:center;line-height:28px;">
-                      <img src="${logoUrl}" width="20" height="20" alt="Lucida" style="display:inline-block;vertical-align:middle;border:0;outline:none;text-decoration:none;" />
-                    </div>
+                    <img src="${logoUrl}" width="32" height="32" alt="Lucida" style="display:block;border:0;outline:none;text-decoration:none;border-radius:8px;" />
                   </td>
                   <td style="vertical-align:middle;">
                     <span style="font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#0f172a;">Lucida</span>
@@ -99,7 +97,7 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
               </p>
 
               <p style="margin:0 0 22px 0;">
-                <strong style="color:#0f172a;font-weight:600;">I believe living better starts with knowing yourself better.</strong><br />
+                <strong style="color:#0d9488;font-weight:600;">I believe living better starts with knowing yourself better.</strong><br />
                 That&rsquo;s why we&rsquo;re building Lucida &mdash; to help you understand your own patterns and find what works for you, beyond the guesswork.
               </p>
 
@@ -111,8 +109,8 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
               <!-- Direct Beta Web App CTA -->
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 28px 0;">
                 <tr>
-                  <td style="border-radius:10px;background:linear-gradient(135deg,#2dd4bf 0%,#14b8a6 100%);">
-                    <a href="${APP_URL}" style="display:inline-block;padding:13px 24px;font-size:14px;font-weight:700;color:#0b1019;text-decoration:none;letter-spacing:-0.01em;">
+                  <td style="border-radius:10px;background-color:#0d9488;background:linear-gradient(135deg,#14b8a6 0%,#0d9488 100%);">
+                    <a href="${APP_URL}" style="display:inline-block;padding:13px 24px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:-0.01em;">
                       Start Your Journey with Lucida &rarr;
                     </a>
                   </td>
