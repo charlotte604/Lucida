@@ -13,5 +13,9 @@ window.LUCIDA_APP_CONFIG = Object.freeze({
     appId: "1:493106668856:web:4153850fa341bcaea24dcd"
   }),
   recaptchaSiteKey: "6Lc_Q1YuAAAAAO1rNsSGcoIHuMpDSnhCEtrxbI9e",
+  experimental: Object.freeze({
+    biorhythmMode: "hybrid",
+    modelVersion: "rhythm-exp-v1"
+  }),
   emulator: null
 });

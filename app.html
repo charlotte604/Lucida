@@ -16,6 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-check-compat.js"></script>
   <script src="./app-config.js"></script>
+  <script src="./experimental-rhythm.js"></script>
   <style>
     :root {
       --bg-deep: #0b1019;
@@ -330,20 +331,6 @@
             <input id="short-comment" type="text" maxlength="100" placeholder="예: 오후 미팅 전에 잠깐 걸었더니 머리가 맑아짐" class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-teal-400 transition" />
           </div>
 
-          <!-- Day 1 Birthdate (Optional, auto-hides once entered) -->
-          <div id="input-birthdate-card" class="glass-card rounded-2xl p-4 mb-4">
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-xs font-semibold text-teal-300 flex items-center gap-1.5">
-                  <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
-                  <span data-i18n="input_dob_title">One quick detail for Day 1 (optional)</span>
-                </p>
-                <p data-i18n="input_dob_sub" class="text-[11px] text-slate-400 leading-relaxed mt-1">Your birthdate helps Lucida calibrate your personal rhythm from Day 1 — never shared.</p>
-              </div>
-              <input id="input-birthdate" type="date" aria-label="Birthdate (optional)" class="shrink-0 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-teal-300 font-medium focus:outline-none focus:border-teal-400" />
-            </div>
-          </div>
-
           <div class="dev-only hidden rounded-2xl bg-slate-900/60 border border-slate-800 px-4 py-3 mb-5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <i data-lucide="flask-conical" class="w-4 h-4 text-teal-400 shrink-0"></i>
@@ -514,7 +501,7 @@
           </div>
           <button id="btn-open-manual-modal" type="button" class="mt-3.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-500/20 to-amber-400/20 hover:from-teal-500/30 hover:to-amber-400/30 border border-teal-400/40 text-teal-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
             <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-300"></i>
-            <span id="open-manual-btn-label">나도 몰랐던 나 자신 Manual 열기</span>
+            <span id="open-manual-btn-label">Open Your Personal Insights</span>
           </button>
         </div>
 
@@ -600,14 +587,29 @@
             </div>
           </div>
 
-          <!-- Birthdate -->
-          <div class="glass-card rounded-2xl p-5 mb-4">
-            <div class="flex items-center justify-between gap-4">
-              <div class="min-w-0">
-                <p data-i18n="set_dob_title" class="text-sm font-semibold text-white mb-1">User 생년월일</p>
-                <p data-i18n="set_dob_sub" class="text-xs text-slate-400 leading-relaxed">Lucida가 당신에 대해 알아가기 위한 정보예요</p>
+          <!-- Personal Profile (Optional Birthdate + Simple Usage Toggle) -->
+          <div class="glass-card rounded-2xl p-5 mb-4 space-y-4">
+            <p data-i18n="set_profile_head" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Personal Profile</p>
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p data-i18n="set_dob_title" class="text-sm font-semibold text-white mb-1">Date of birth (Optional)</p>
+                  <p data-i18n="set_dob_sub" class="text-xs text-slate-400 leading-relaxed">Used only for exploratory beta research and initial reflection topics — never shared.</p>
+                </div>
+                <button id="btn-clear-setting-dob" type="button" class="hidden shrink-0 text-[11px] text-slate-400 hover:text-slate-200 underline underline-offset-2 transition">Clear</button>
               </div>
-              <input id="setting-birthdate" type="date" class="shrink-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-teal-300 font-medium focus:outline-none focus:border-teal-400" />
+              <input id="setting-birthdate" type="hidden" value="" />
+              <div id="setting-dob-picker" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div class="flex items-center justify-between gap-4 pt-3 border-t border-slate-800/80">
+              <div class="min-w-0">
+                <p data-i18n="set_dob_toggle_title" class="text-xs font-semibold text-slate-200">Use birthdate for beta insights</p>
+                <p data-i18n="set_dob_toggle_sub" class="text-[11px] text-slate-400 leading-relaxed mt-0.5">Turn off anytime to pause birthdate-based topics going forward. Existing entries stay intact.</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input id="toggle-use-birthdate" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:bg-teal-400 transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+              </label>
             </div>
           </div>
 
@@ -719,25 +721,45 @@
         </div>
       </div>
 
-      <!-- MODAL: 15-Day Pattern Discovery / Personal Operating Manual -->
+      <!-- MODAL: One-time Day 1 Optional Birthdate Card -->
+      <div id="modal-dob-intro" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+        <div class="glass-card w-full max-w-sm rounded-3xl p-6 border-teal-400/30 fade-in">
+          <div class="flex items-center gap-2 text-xs font-semibold text-teal-300 mb-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span data-i18n="dob_intro_kicker">Optional · Beta Research</span>
+          </div>
+          <h3 data-i18n="dob_intro_title" class="text-lg font-bold text-white mb-2">Getting to know you better.</h3>
+          <p data-i18n="dob_intro_desc" class="text-xs text-slate-300 leading-relaxed mb-4">A little more about you can help Lucida explore the patterns that make you unique.</p>
+          <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-3.5 mb-4">
+            <label data-i18n="dob_intro_label" class="block text-xs font-semibold text-slate-200 mb-2">Date of birth (Optional)</label>
+            <input id="dob-intro-input" type="hidden" value="" />
+            <div id="dob-intro-picker" class="grid grid-cols-3 gap-2 mb-2.5"></div>
+            <p data-i18n="dob_intro_note" class="text-[11px] text-slate-400 leading-relaxed">Used for exploratory beta research and initial reflection topics — not a validated prediction.</p>
+          </div>
+          <button id="btn-dob-continue" type="button" data-i18n="dob_intro_cta" class="w-full py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-sm font-semibold transition mb-2">Continue</button>
+          <button id="btn-dob-later" type="button" data-i18n="dob_intro_skip" class="w-full py-2 rounded-xl bg-transparent hover:bg-slate-800/70 text-slate-400 hover:text-slate-200 text-xs font-medium transition">Maybe later</button>
+        </div>
+      </div>
+
+      <!-- MODAL: 15-Day Discovery / Your Personal Insights -->
       <div id="modal-manual" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
         <div class="glass-card w-full sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl border-amber-400/35 overflow-hidden fade-in shadow-2xl">
           <div class="px-6 pt-5 pb-4 border-b border-slate-800/80 flex items-start justify-between gap-3 bg-gradient-to-r from-teal-500/10 to-amber-400/10">
             <div>
               <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300 uppercase tracking-wider">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                15-Day Pattern Discovery
+                15-Day Discovery
               </span>
-              <h3 id="manual-modal-title" class="text-lg font-bold text-white mt-1">Personal Operating Manual</h3>
+              <h3 id="manual-modal-title" class="text-lg font-bold text-white mt-1">Your Personal Insights</h3>
               <p id="manual-modal-sub" class="text-xs text-slate-400 mt-0.5"></p>
             </div>
-            <button id="btn-close-manual" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800/70 transition" aria-label="Close manual modal">
+            <button id="btn-close-manual" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800/70 transition" aria-label="Close insights modal">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
           <div id="manual-modal-body" class="flex-1 overflow-y-auto px-6 py-5 space-y-4"></div>
           <div class="px-6 py-4 border-t border-slate-800/80 bg-slate-950/60">
-            <button id="btn-manual-done" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">닫기</button>
+            <button id="btn-manual-done" type="button" data-i18n="close_btn" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">Close</button>
           </div>
         </div>
       </div>
@@ -833,32 +855,40 @@
         input_tags_sub: '2~3개만 골라주세요. 행동과 스트레스 요인은 내부에서 자동 분류합니다.',
         input_note_label: '한 줄 메모 (선택)',
         input_note_ph: '예: 오후 미팅 전에 잠깐 걸었더니 머리가 맑아짐',
-        input_dob_title: 'Day 1 기준 설정 (선택)',
-        input_dob_sub: '생년월일을 입력하면 첫날부터 내 리듬에 맞춘 관찰이 시작돼요. 외부에 공유되지 않아요.',
         input_submit: '내 패턴 찾기',
         home_title: '나의 현황', home_rescue_btn: '에너지가 떨어졌나요?',
-        action_source_badge: '개인 데이터 기반', action_badge: '추천 개입 · SUGGESTED ACTION',
+        action_source_badge: '개인 데이터 기반', action_badge: '추천 제안 · SUGGESTED RESET',
         home_accept: '이거 해볼게요', home_alt: '2순위 보기',
-        stat_avg: '평균 기분', stat_days: '기록 일수', stat_booster: '1순위 회복법',
+        stat_avg: '평균 기분', stat_days: '완료된 체크인', stat_booster: '1순위 회복법',
         home_chart_title: '기분 추이 vs. 내 평균', home_recent_title: '최근 체크인', home_log_today: '+ 오늘 기록',
         cal_card_title: '상황별 패턴 · 캘린더 연동', bio_detail_btn: '인사이트 보기',
         insight_title: 'Lucida가 발견한 나의 패턴', insight_trigger: '에너지 소모 요인',
-        ms_5_label: '패턴 #1', ms_12_label: '패턴 #2', ms_20_label: '패턴 #3',
+        ms_5_label: '첫 번째 발견', ms_12_label: '드러나기 시작한 패턴', ms_20_label: '나만의 인사이트',
         insight_archive_head: '패턴 아카이브 & 검증 내역', insight_rejected_head: '제외된 오답 패턴',
         set_title: '설정', set_sub: '나에게 맞는 알림과 기본 정보를 가볍게 관리하세요.',
+        set_profile_head: 'Personal Profile',
         push_title: '푸시 알림 (Push) 설정', push_enable_btn: '알림 권한 켜기', push_test_btn: '테스트 푸시',
         set_rem_title: 'Check-in 알림', set_rem_sub: '하루의 마무리를 Lucida와 함께해요',
-        set_dob_title: 'User 생년월일', set_dob_sub: 'Lucida가 당신에 대해 알아가기 위한 정보예요',
+        set_dob_title: '생년월일 (선택)', set_dob_sub: '베타 연구와 초기 관찰 주제 탐색에만 활용되며, 외부에 공유되지 않아요.',
+        set_dob_toggle_title: '생년월일 탐색 활용',
+        set_dob_toggle_sub: '끄면 이후 관찰 및 베타 실험 계산에서 제외됩니다. 기존 기록은 그대로 유지돼요.',
+        dob_intro_kicker: '선택 · 베타 연구',
+        dob_intro_title: '당신을 조금 더 잘 알아가기 위해.',
+        dob_intro_desc: '당신에 대한 작은 정보가 나만의 패턴을 탐색하는 데 도움이 됩니다.',
+        dob_intro_label: '생년월일 (선택)',
+        dob_intro_note: '베타 연구와 초기 관찰 주제 탐색에만 활용되며, 검증된 예측 정보는 아닙니다.',
+        dob_intro_cta: '계속하기',
+        dob_intro_skip: '나중에 하기',
         set_data_head: '데이터 관리', set_lang_title: '언어 · Language', set_lang_sub: '한국어와 영어를 언제든 전환할 수 있어요', set_reset_btn: '내 기록 초기화',
         nav_input: '기록', nav_home: '홈', nav_insight: '인사이트', nav_setting: '설정',
         rescue_title: '지금 에너지를 가장 빨리 회복하는 방법', close_btn: '닫기', logout_btn: '로그아웃'
       },
       en: {
-        top_welcome: 'Welcome', side_engine: 'Progress',
+        top_welcome: 'Welcome', side_engine: '15-Day Discovery',
         welcome_title: 'Stop Guessing,<br/>Start Knowing.',
-        welcome_desc: '10 seconds a day. 15-Day Pattern Discovery: Day 5 free insight, Day 10 recovery preview, Day 15 Personal Operating Manual.',
-        welcome_dob_label: 'Birthdate for initial baseline (optional)',
-        welcome_dob_sub: 'Just a small tip to help Lucida get to know you.<br/>Skip anytime — never shared externally.',
+        welcome_desc: '10 seconds a day. 15-Day Discovery: Day 5 Your First Discovery, Day 10 Your Emerging Patterns, Day 15 Your Personal Insights.',
+        welcome_dob_label: 'Date of birth (Optional)',
+        welcome_dob_sub: 'Used for exploratory beta research and initial reflection topics — never shared externally.',
         welcome_start: "Start today's reflection", welcome_demo: '',
         input_kicker: '10-sec Check-in', input_title: 'How is your energy today?',
         m1: '1 Drained', m2: '2 Low', m3: '3 Steady', m4: '4 Good', m5: '5 Energized',
@@ -866,22 +896,30 @@
         input_tags_sub: 'Pick 2–3 tags. Actions and stressors are categorized automatically.',
         input_note_label: 'One-line note (optional)',
         input_note_ph: 'e.g., 5-min walk cleared my head before the meeting',
-        input_dob_title: 'One quick detail for Day 1 (optional)',
-        input_dob_sub: 'Your birthdate helps Lucida calibrate your personal rhythm from Day 1 — never shared.',
         input_submit: 'Find my pattern',
         home_title: 'My Overview', home_rescue_btn: 'Low energy?',
-        action_source_badge: 'Personal Data', action_badge: 'SUGGESTED ACTION',
+        action_source_badge: 'Personal Data', action_badge: 'SUGGESTED RESET',
         home_accept: "I'll try this", home_alt: 'Show #2 option',
-        stat_avg: 'Avg Mood', stat_days: 'Logged Days', stat_booster: '#1 Booster',
+        stat_avg: 'Avg Mood', stat_days: 'Check-ins Completed', stat_booster: '#1 Booster',
         home_chart_title: 'Mood Trend vs. Baseline', home_recent_title: 'Recent Check-ins', home_log_today: '+ Log today',
         cal_card_title: 'Situational Context · Calendar', bio_detail_btn: 'View Insights',
-        insight_title: 'Patterns Lucida Discovered', insight_trigger: 'Energy Drain Watch',
-        ms_5_label: 'Pattern #1', ms_12_label: 'Pattern #2', ms_20_label: 'Pattern #3',
+        insight_title: 'Your Personal Discovery', insight_trigger: 'Energy Drain Watch',
+        ms_5_label: 'Your First Discovery', ms_12_label: 'Your Emerging Patterns', ms_20_label: 'Your Personal Insights',
         insight_archive_head: 'Pattern Archive & Verification', insight_rejected_head: 'Dismissed Patterns',
         set_title: 'Settings', set_sub: 'Manage your notifications and basic preferences.',
+        set_profile_head: 'Personal Profile',
         push_title: 'Push Notifications', push_enable_btn: 'Enable Alerts', push_test_btn: 'Test Push',
         set_rem_title: 'Check-in Reminder', set_rem_sub: 'Wrap up your day with Lucida.',
-        set_dob_title: 'Your Birthdate', set_dob_sub: 'Helps Lucida get to know you better. (Optional)',
+        set_dob_title: 'Date of birth (Optional)', set_dob_sub: 'Used for exploratory beta research and initial reflection topics — never shared.',
+        set_dob_toggle_title: 'Use birthdate for beta insights',
+        set_dob_toggle_sub: 'Turn off anytime to pause birthdate-based topics going forward. Existing entries stay intact.',
+        dob_intro_kicker: 'Optional · Beta Research',
+        dob_intro_title: 'Getting to know you better.',
+        dob_intro_desc: 'A little more about you can help Lucida explore the patterns that make you unique.',
+        dob_intro_label: 'Date of birth (Optional)',
+        dob_intro_note: 'Used for exploratory beta research and initial reflection topics — not a validated prediction.',
+        dob_intro_cta: 'Continue',
+        dob_intro_skip: 'Maybe later',
         set_data_head: 'Data Management', set_lang_title: 'Language', set_lang_sub: 'Switch between Korean and English anytime.', set_reset_btn: 'Reset My Data',
         nav_input: 'Input', nav_home: 'Home', nav_insight: 'Insight', nav_setting: 'Setting',
         rescue_title: 'Your fastest proven reset right now', close_btn: 'Close', logout_btn: 'Log out'
@@ -941,6 +979,9 @@
       isLoggedIn: true,
       currentView: 'home',
       birthDate: '',
+      useBirthdate: true,
+      dobPromptSeen: false,
+      recentObservations: [], // last 7 { date_iso, template_id, topic_key, source_type, feedback }
       entries: buildSampleEntries(10),
       selectedTags: [],
       selectedDrains: [],
@@ -955,16 +996,34 @@
       // Dev/QA controls
       forceNewPatternUnlock: false,
       // Stage A state (Day 1-4 observation feedback)
-      obsFeedback: null, // { match: true/false, miniTipShown?, reasonSubmitted? }
-      // Stage B state (Day 5-19 pattern verification)
+      obsFeedback: null, // { match: true/false, miniTipShown?, reasonSubmitted?, dateISO? }
+      // Stage B state (Day 5-14 pattern verification)
       confirmedPatterns: [], // [{ id, tag, text, confirmedAt }]
       rejectedPatterns: [],  // [{ id, tag, text, reason, rejectedAt }]
       pendingRejectPatternId: null,
-      // Stage C state (Day 20 master feedback)
+      // Stage C state (Day 15 insights feedback)
       day20FeedbackSubmitted: false,
       manualAutoOpened: false,
       day20Accuracy: null
     };
+
+    let preCheckinShadowEval = null;
+    let lastRenderedObservation = null;
+    const IS_DEV_MODE = new URLSearchParams(window.location.search).get('dev') === '1';
+
+    function getLocalTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getExperimentMode() {
+      const qsMode = new URLSearchParams(window.location.search).get('mode');
+      if (IS_DEV_MODE && (qsMode === 'hybrid' || qsMode === 'shadow' || qsMode === 'off')) {
+        return qsMode;
+      }
+      const cfgMode = APP_CONFIG.experimental && APP_CONFIG.experimental.biorhythmMode;
+      return (cfgMode === 'hybrid' || cfgMode === 'shadow' || cfgMode === 'off') ? cfgMode : 'hybrid';
+    }
 
     function getOrCreateUserId() {
       if (fbUser && fbUser.uid) return fbUser.uid;
@@ -1033,7 +1092,18 @@
           const parsed = JSON.parse(saved);
           if (parsed && Array.isArray(parsed.entries)) {
             const cleanedDob = parsed.birthDate === '1994-05-15' ? '' : (parsed.birthDate || '');
-            state = { ...state, ...parsed, birthDate: cleanedDob, selectedTags: [], selectedDrains: [], selectedRecoveries: [], pendingRejectPatternId: null };
+            state = {
+              ...state,
+              ...parsed,
+              birthDate: cleanedDob,
+              useBirthdate: typeof parsed.useBirthdate === 'boolean' ? parsed.useBirthdate : true,
+              dobPromptSeen: Boolean(parsed.dobPromptSeen),
+              recentObservations: Array.isArray(parsed.recentObservations) ? parsed.recentObservations.slice(0, 7) : [],
+              selectedTags: [],
+              selectedDrains: [],
+              selectedRecoveries: [],
+              pendingRejectPatternId: null
+            };
           }
         }
       } catch (e) {}
@@ -1045,6 +1115,9 @@
           lang: state.lang,
           isLoggedIn: state.isLoggedIn,
           birthDate: state.birthDate,
+          useBirthdate: state.useBirthdate,
+          dobPromptSeen: state.dobPromptSeen,
+          recentObservations: (state.recentObservations || []).slice(0, 7),
           entries: state.entries,
           healthSync: state.healthSync,
           calSync: state.calSync,
@@ -1063,46 +1136,49 @@
       }
     }
 
-    // Internal rhythm backbone (23d physical / 28d emotional / 33d intellectual — NEVER named "biorhythm" in UI)
-    function computeInternalBackbone(birthISO, targetDate) {
-      if (!birthISO || !/^\d{4}-\d{2}-\d{2}$/.test(birthISO)) {
-        return { hasBirthDate: false, phys: 0, emot: 0, intel: 0, composite: 0, signal: 'uncalibrated' };
-      }
-      const [y, m, d] = birthISO.split('-').map(Number);
-      const dob = new Date(y, m - 1, d);
-      const today = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
-      const diffDays = Math.floor((today.getTime() - dob.getTime()) / (1000 * 60 * 60 * 24));
-      const phys = Math.round(Math.sin((2 * Math.PI * diffDays) / 23) * 100);
-      const emot = Math.round(Math.sin((2 * Math.PI * diffDays) / 28) * 100);
-      const intel = Math.round(Math.sin((2 * Math.PI * diffDays) / 33) * 100);
-      const composite = Math.round((phys + emot + intel) / 3);
-
-      let signal = 'steady';
-      if (Math.abs(phys) < 14 || Math.abs(emot) < 14) signal = 'transition';
-      else if (phys <= -35) signal = 'phys_low';
-      else if (emot <= -35) signal = 'emot_low';
-      else if (intel >= 35) signal = 'intel_high';
-      else if (composite >= 30) signal = 'overall_high';
-      else if (composite <= -25) signal = 'overall_low';
-
-      return { hasBirthDate: true, phys, emot, intel, composite, signal };
+    function getIntelligence() {
+      return window.LucidaIntelligence || null;
     }
 
     function analyzeEntries(entries) {
-      const valid = entries.filter(e => e.emotionScale > 0);
-      const daysCount = valid.length;
-      const backbone = computeInternalBackbone(state.birthDate, new Date());
-      const backboneScore = backbone.composite;
+      const intel = getIntelligence();
+      const cal = intel
+        ? intel.computeDiscoveryCalendar(entries, new Date())
+        : {
+            startDateISO: null,
+            todayISO: new Date().toISOString().slice(0, 10),
+            calendarDay: (entries || []).filter(e => e.emotionScale > 0).length,
+            uniqueDays: (entries || []).filter(e => e.emotionScale > 0).length,
+            missingDays: 0,
+            dedupEntries: (entries || []).filter(e => e.emotionScale > 0),
+            dailySeries: []
+          };
+
+      const valid = cal.dedupEntries;
+      const daysCount = cal.uniqueDays;
+      const confirmedObsCount = (state.recentObservations || []).filter(r => r && r.feedback === 'match').length + state.confirmedPatterns.length;
+      const readiness = intel
+        ? intel.computeReadinessTier(valid, confirmedObsCount, new Date())
+        : { tier: daysCount >= 15 ? 3 : daysCount >= 10 ? 2 : daysCount >= 5 ? 1 : 0, wInit: 0, wActual: 1, uniqueDays: daysCount, calendarDay: cal.calendarDay, missingDays: cal.missingDays, taggedDays: daysCount, scoreSpread: 2, hasSufficientEvidence: daysCount >= 5 };
+
+      const expMode = getExperimentMode();
+      const expRhythm = (intel && expMode !== 'off' && state.useBirthdate && state.birthDate)
+        ? intel.ExperimentalRhythmLayer.computeRhythm(state.birthDate, new Date())
+        : null;
+      const backboneScore = expRhythm ? expRhythm.composite : null;
 
       if (daysCount === 0) {
-        return { overallAvg: 0, boosters: [], triggers: [], recoveryPairs: [], topRecoveryPair: null, confidence: 0, daysCount: 0, backbone, backboneScore, latestEntry: null };
+        return {
+          overallAvg: 0, boosters: [], triggers: [], recoveryPairs: [], topRecoveryPair: null,
+          confidence: 0, daysCount: 0, uniqueDays: 0, calendarDay: 0, missingDays: 0,
+          dailySeries: [], readiness, expRhythm, backboneScore, latestEntry: null
+        };
       }
 
       const overallAvg = valid.reduce((sum, e) => sum + e.emotionScale, 0) / daysCount;
       const boosterMap = {};
       const triggerMap = {};
       const minCount = daysCount >= 10 ? 2 : 1;
-
       const pairMap = {};
 
       valid.forEach((entry, idx) => {
@@ -1114,10 +1190,16 @@
           ? entry.recoveryTags.filter(t => t !== NONE_RECOVERY_TAG && BOOSTER_SET.has(t))
           : legacyTags.filter(t => t !== NONE_RECOVERY_TAG && BOOSTER_SET.has(t));
 
+        // Only compute next-day rebound when the next entry is actually the next calendar day (missing days stay null!)
         const nextEntry = valid[idx + 1] || null;
-        const nextDayDelta = nextEntry ? (nextEntry.emotionScale - entry.emotionScale) : null;
+        let nextDayDelta = null;
+        if (nextEntry) {
+          const gap = intel && entry.dateISO && nextEntry.dateISO
+            ? intel.diffCalendarDays(entry.dateISO, nextEntry.dateISO)
+            : 1;
+          if (gap === 1) nextDayDelta = nextEntry.emotionScale - entry.emotionScale;
+        }
 
-        // Track boosters (when tough day had a drain, avoid penalizing recovery score; still count it via pairing)
         recoveries.forEach(tag => {
           if (drains.length === 0 || entry.emotionScale >= 3) {
             if (!boosterMap[tag]) boosterMap[tag] = [];
@@ -1125,13 +1207,11 @@
           }
         });
 
-        // Track drainers
         drains.forEach(tag => {
           if (!triggerMap[tag]) triggerMap[tag] = [];
           triggerMap[tag].push(entry.emotionScale);
         });
 
-        // Track causal drain -> recovery pairings & next-day mood rebound
         if (drains.length > 0 && recoveries.length > 0) {
           drains.forEach(dTag => {
             recoveries.forEach(rTag => {
@@ -1184,191 +1264,107 @@
       const topRecoveryPair = recoveryPairs[0] || null;
 
       const confidence = Math.min(96, Math.max(12, Math.round((daysCount / 15) * 96)));
-      return { overallAvg, boosters, triggers, recoveryPairs, topRecoveryPair, confidence, daysCount, backbone, backboneScore, latestEntry: valid[valid.length - 1] };
+      return {
+        overallAvg, boosters, triggers, recoveryPairs, topRecoveryPair, confidence,
+        daysCount, uniqueDays: daysCount, calendarDay: cal.calendarDay, missingDays: cal.missingDays,
+        dailySeries: cal.dailySeries, readiness, expRhythm, backboneScore, latestEntry: valid[valid.length - 1]
+      };
     }
 
     function getPendingVerificationPattern(analysis) {
-      if (analysis.daysCount < 5 || analysis.daysCount >= 15) return null;
+      if (!analysis.readiness || analysis.readiness.tier < 1 || analysis.readiness.tier >= 3) return null;
       const seenIds = new Set([
         ...state.confirmedPatterns.map(p => p.id),
         ...state.rejectedPatterns.map(p => p.id)
       ]);
-      // When QA force trigger is ON, surface first unverified (or fallback top booster) immediately
       if (state.forceNewPatternUnlock) {
         const unverified = analysis.boosters.find(b => !seenIds.has(b.id));
         if (unverified) return unverified;
         if (analysis.boosters[0]) return { ...analysis.boosters[0], id: 'qa_forced_' + analysis.boosters[0].tag.toLowerCase().replace(/\s+/g, '_') };
       }
-      // Natural unlock rule: Day 5 unlocks #1, Day 10 unlocks #2
-      if (analysis.daysCount >= 5 && analysis.boosters[0] && !seenIds.has(analysis.boosters[0].id)) {
+      if (analysis.readiness.tier >= 1 && analysis.boosters[0] && analysis.boosters[0].count >= 2 && !seenIds.has(analysis.boosters[0].id)) {
         return analysis.boosters[0];
       }
-      if (analysis.daysCount >= 10 && analysis.boosters[1] && !seenIds.has(analysis.boosters[1].id)) {
+      if (analysis.readiness.tier >= 2 && analysis.boosters[1] && analysis.boosters[1].count >= 2 && !seenIds.has(analysis.boosters[1].id)) {
         return analysis.boosters[1];
       }
       return null;
     }
 
-    // Build grounded observation driven by internal rhythm backbone + today's check-in (Day 1-4)
     function buildObservation(analysis) {
+      const intel = getIntelligence();
+      if (intel) {
+        return intel.selectDailyObservation({
+          entries: state.entries,
+          analysis,
+          recentObservations: state.recentObservations,
+          lang: state.lang,
+          mode: getExperimentMode(),
+          birthDate: state.birthDate,
+          useBirthdate: state.useBirthdate,
+          targetDate: new Date(),
+          tagLabelFn: tagLabel,
+          calendarContext: null
+        });
+      }
       const ko = state.lang === 'ko';
-      const entry = analysis.latestEntry;
-      const score = entry ? entry.emotionScale : 3;
-      const bb = analysis.backbone || computeInternalBackbone(state.birthDate, new Date());
-      const topDrain = entry && Array.isArray(entry.drainTags) && entry.drainTags.length ? tagLabel(entry.drainTags[0]) : null;
-      const topRec = entry && Array.isArray(entry.recoveryTags) && entry.recoveryTags.filter(t => t !== NONE_RECOVERY_TAG).length
-        ? tagLabel(entry.recoveryTags.filter(t => t !== NONE_RECOVERY_TAG)[0])
-        : null;
-
-      if (!bb.hasBirthDate) {
-        if (ko) {
-          if (score <= 2) {
-            return {
-              text: topDrain
-                ? `오늘 에너지가 ${score}/5로 낮고, '${topDrain}'이(가) 특히 부담이 됐네요. 무리해서 밀어붙이기보다 페이스를 낮추는 편이 회복에 유리해요.`
-                : `오늘 에너지가 ${score}/5로 평소보다 낮게 시작됐어요. 중요한 결정보다는 가벼운 정리부터 시작하는 게 좋아요.`,
-              tip: topRec ? `오늘 조금이라도 도움이 된 '${topRec}'을(를) 저녁 전에 5분만 다시 챙겨보세요.` : `지금 자리에서 일어나 물 한 잔 마시고 5분만 화면에서 눈을 떼보세요.`
-            };
-          }
-          if (score >= 4) {
-            return {
-              text: topRec
-                ? `오늘 에너지가 ${score}/5로 탄탄하네요. '${topRec}'이(가) 좋은 흐름을 만드는 데 힘을 보태고 있어요.`
-                : `오늘 에너지가 ${score}/5로 안정적이에요. 몰입이 필요한 핵심 일 한 가지를 오늘 흐름에 올려보세요.`,
-              tip: `좋은 컨디션일수록 중간에 3분 숨 고르기를 넣어주면 오후까지 깔끔하게 유지돼요.`
-            };
-          }
-          return {
-            text: `오늘 에너지가 ${score}/5로 무난한 흐름이에요. 작은 피로 신호가 쌓이기 전에 짧은 전환을 넣어주면 컨디션이 덜 흔들려요.`,
-            tip: `오후 중반에 5분만 바깥 공기를 쐬거나 가볍게 스트레칭해 보세요.`
-          };
-        }
-        if (score <= 2) {
-          return {
-            text: topDrain
-              ? `Your energy is running low (${score}/5) today, with ${topDrain} weighing on you. Easing your pace will help you bounce back faster than pushing through.`
-              : `Your energy is running low (${score}/5) today. Starting with lighter tasks before heavy decisions will protect what you have left.`,
-            tip: topRec ? `Lean back into ${topRec} for even 5 minutes before the day wraps up.` : `Step away from screens for 5 minutes and grab a glass of water.`
-          };
-        }
-        if (score >= 4) {
-          return {
-            text: topRec
-              ? `You're in a strong energy window (${score}/5) today, and ${topRec} seems to be supporting that momentum.`
-              : `Your energy feels steady and clear (${score}/5) today. It's a good window to tackle one meaningful task that usually needs extra focus.`,
-            tip: `Even on strong days, a 3-minute pause mid-afternoon keeps your momentum from dipping.`
-          };
-        }
-        return {
-          text: `Your energy is holding steady at ${score}/5 today. Small intentional breaks before fatigue builds can keep the rest of your day smooth.`,
-          tip: `Take a quick 5-minute walk or stretch away from your desk this afternoon.`
-        };
-      }
-
-      // Calibrated with real birthdate internal rhythm backbone
-      if (ko) {
-        switch (bb.signal) {
-          case 'transition':
-            return {
-              text: `오늘은 컨디션 리듬이 바뀌는 전환 구간에 가까워 에너지가 평소보다 쉽게 출렁일 수 있어요 (오늘 기록 ${score}/5). 무리한 멀티태스킹보다 한 번에 한 가지에 집중하는 편이 훨씬 안정적이에요.`,
-              tip: `일과 일 사이에 딱 3~5분 빈틈을 만들어 호흡을 고르면 흔들림이 크게 줄어들어요.`
-            };
-          case 'phys_low':
-            return {
-              text: `오늘은 체력 회복력이 평소보다 살짝 낮게 흐르는 구간이에요 (오늘 기록 ${score}/5${topDrain ? ` · ${topDrain}` : ''}). 오후에 급격히 지치기 전에 미리 페이스를 아껴두는 게 좋아요.`,
-              tip: `피로가 몰리기 전에 5분만 자리에서 일어나 가볍게 몸을 풀어보세요.`
-            };
-          case 'emot_low':
-            return {
-              text: `오늘은 주변 자극이나 사소한 마찰에 평소보다 조금 더 민감해지기 쉬운 흐름이에요 (오늘 기록 ${score}/5). 내 감정 반응에 여유 간격을 두면 마음이 훨씬 편해져요.`,
-              tip: `답답한 순간엔 바로 답장하기보다 10분만 숨을 고른 뒤 반응해 보세요.`
-            };
-          case 'intel_high':
-            return {
-              text: `오늘은 생각 정리와 집중력이 유독 잘 받쳐주는 흐름이에요 (오늘 기록 ${score}/5). 미뤄뒀던 판단이나 깊이 있는 작업 한 가지를 처리하기 좋은 타이밍이에요.`,
-              tip: `집중이 잘 되는 45분 블록 뒤에 5분 휴식을 붙이면 효율이 오래 이어져요.`
-            };
-          case 'overall_high':
-            return {
-              text: `오늘은 전반적인 에너지 흐름이 안정적으로 올라오는 구간이에요 (오늘 기록 ${score}/5). 오늘 기분을 좋게 유지해 준 작은 습관이 무엇인지 눈여겨보면 내 패턴이 더 빨리 선명해져요.`,
-              tip: topRec ? `오늘의 '${topRec}' 흐름을 다음 바쁜 날에도 5분 버전으로 써먹어 보세요.` : `좋은 흐름을 저녁까지 잇기 위해 오후에 짧은 산책 한 번을 넣어보세요.`
-            };
-          case 'overall_low':
-            return {
-              text: `오늘은 에너지가 전반적으로 쉬어가려는 저점 흐름에 있어요 (오늘 기록 ${score}/5). 스스로를 다그치기보다 꼭 필요한 일 1~2가지만 남기고 덜어내는 날로 잡는 게 현명해요.`,
-              tip: `오늘 밤은 평소보다 30분 일찍 화면을 끄고 회복에 집중해 보세요.`
-            };
-          default:
-            return {
-              text: `오늘은 큰 기복 없이 균형 잡힌 흐름이에요 (오늘 기록 ${score}/5). 평소 나에게 잘 맞는 작은 회복 루틴이 어떤 차이를 만드는지 관찰하기 좋은 날이에요.`,
-              tip: topRec ? `오늘 기록한 '${topRec}'이(가) 오후 컨디션에 어떤 변화를 주는지 가볍게 느껴보세요.` : `오후에 5분만 창밖을 보거나 잠깐 걸으며 리듬을 환기해 보세요.`
-            };
-        }
-      }
-
-      // English calibrated observations
-      switch (bb.signal) {
-        case 'transition':
-          return {
-            text: `Today sits near a natural rhythm shift, so your energy can swing more easily than usual (today's check-in: ${score}/5). Focusing on one thing at a time will feel much steadier than juggling everything at once.`,
-            tip: `Leave a 3–5 minute breather between tasks to keep your momentum steady.`
-          };
-        case 'phys_low':
-          return {
-            text: `Your physical stamina is in a gentler, lower-output window today (today's check-in: ${score}/5${topDrain ? ` · ${topDrain}` : ''}). Pacing your effort early can help prevent an afternoon crash.`,
-            tip: `Stand up for 5 minutes and stretch before fatigue catches up with you.`
-          };
-        case 'emot_low':
-          return {
-            text: `You may feel a bit more sensitive to friction or stress than usual today (today's check-in: ${score}/5). Giving yourself extra breathing room between demanding moments will help keep your mood grounded.`,
-            tip: `When something feels tense, pause 10 minutes before responding.`
-          };
-        case 'intel_high':
-          return {
-            text: `Your mental clarity is in a strong window today (today's check-in: ${score}/5). It's an ideal day to tackle one decision or deep-focus task you've been putting off.`,
-            tip: `Pair one 45-minute focus block with a 5-minute away-from-screen reset.`
-          };
-        case 'overall_high':
-          return {
-            text: `Your overall energy flow is on an upward, steady swing today (today's check-in: ${score}/5). Paying attention to what sustains this mood will sharpen your Personal Operating Manual faster.`,
-            tip: topRec ? `Keep ${topRec} in your pocket as a 5-minute go-to on busier days.` : `Take a short afternoon walk to carry this clear momentum into the evening.`
-          };
-        case 'overall_low':
-          return {
-            text: `Your energy is in a quieter recharge window today (today's check-in: ${score}/5). Rather than forcing full speed, trimming today down to 1–2 essentials will serve you best.`,
-            tip: `Aim to step away from screens 30 minutes earlier tonight to recharge.`
-          };
-        default:
-          return {
-            text: `Your energy flow looks balanced and steady today (today's check-in: ${score}/5). It's a great baseline day to notice which small habits noticeably lift your mood.`,
-            tip: topRec ? `Notice how ${topRec} carries into the rest of your afternoon.` : `Take a 5-minute break away from screens mid-afternoon to stay fresh.`
-          };
-      }
+      return {
+        headline: ko ? '오늘의 자연스러운 속도를 살펴보세요.' : 'Notice your natural pace.',
+        body: ko ? '오늘 어떤 순간이 편안했고 어떤 순간이 에너지를 썼는지 가볍게 떠올려 보세요.' : 'Pay attention to which moments feel effortless today, and which ones ask more of you.',
+        tip: ko ? '오후에 5분만 화면에서 눈을 떼고 쉬어보세요.' : 'Take a brief 5-minute reset away from screens.',
+        template_id: 'fallback_v1',
+        topic_key: 'open_reflection',
+        source_type: 'open_reflection',
+        rhythm_exposed: false,
+        evidence_summary: 'fallback',
+        readiness: analysis.readiness
+      };
     }
 
     function buildEnergyWindowHeadline(analysis) {
-      const ko = state.lang === 'ko';
-      const bb = analysis.backbone || computeInternalBackbone(state.birthDate, new Date());
-      if (!bb.hasBirthDate) {
-        return {
-          kicker: ko ? '오늘의 에너지 흐름' : "Today's Energy Window",
-          title: ko ? '내 데이터 기반 추천 리셋' : 'Personalized Reset from Your Logs'
-        };
+      const intel = getIntelligence();
+      if (intel) {
+        return intel.buildPersonalEnergyHeadline({
+          entries: state.entries,
+          analysis,
+          lang: state.lang,
+          tagLabelFn: tagLabel
+        });
       }
-      const map = {
-        transition: { ko: '리듬 전환 구간 · 짧은 호흡 조절 추천', en: 'Rhythm shift window · Keep pauses intentional' },
-        phys_low: { ko: '체력 저점 구간 · 무리 전 짧은 회복 추천', en: 'Lower stamina window · Pace early & reset' },
-        emot_low: { ko: '감정 민감 구간 · 마음 여유 확보 추천', en: 'Higher sensitivity window · Create breathing room' },
-        intel_high: { ko: '집중력 상승 구간 · 핵심 몰입 활용 추천', en: 'Strong focus window · Protect deep work' },
-        overall_high: { ko: '에너지 상승 구간 · 좋은 흐름 유지 추천', en: 'Upward energy window · Sustain your momentum' },
-        overall_low: { ko: '회복 우선 구간 · 에너지 절약 추천', en: 'Recharge window · Focus on light essentials' },
-        steady: { ko: '안정 흐름 구간 · 일상 리듬 유지 추천', en: 'Balanced energy window · Steady pace today' }
-      };
-      const pick = map[bb.signal] || map.steady;
+      const ko = state.lang === 'ko';
       return {
-        kicker: ko ? '오늘의 에너지 흐름' : "Today's Energy Window",
-        title: ko ? pick.ko : pick.en
+        kicker: ko ? '내 데이터 기반 흐름' : 'From Your Recent Logs',
+        title: ko ? '누적 기록을 바탕으로 한 오늘의 제안' : 'A gentle suggestion from your logs'
       };
+    }
+
+    function capturePreCheckinShadowEval() {
+      const intel = getIntelligence();
+      if (!intel) { preCheckinShadowEval = null; return; }
+      preCheckinShadowEval = intel.buildCausalPreCheckinModels({
+        entries: state.entries,
+        targetDate: new Date(),
+        birthDate: state.birthDate,
+        useBirthdate: state.useBirthdate,
+        mode: getExperimentMode()
+      });
+    }
+
+    function recordRecentObservation(obs, dateISO, feedback) {
+      if (!obs || !obs.template_id) return;
+      const list = Array.isArray(state.recentObservations) ? [...state.recentObservations] : [];
+      const existingIdx = list.findIndex(r => r && r.date_iso === dateISO);
+      const item = {
+        date_iso: dateISO,
+        template_id: obs.template_id,
+        topic_key: obs.topic_key,
+        source_type: obs.source_type,
+        rhythm_exposed: Boolean(obs.rhythm_exposed),
+        feedback: feedback !== undefined ? feedback : (existingIdx >= 0 ? list[existingIdx].feedback : null)
+      };
+      if (existingIdx >= 0) list[existingIdx] = item;
+      else list.unshift(item);
+      state.recentObservations = list.slice(0, 7);
     }
 
     // --- Firebase Live Sync (Invite-Only Beta Backbone) ---
@@ -1465,6 +1461,9 @@
           } else if (state.birthDate) {
             await ref.set({ birth_date: state.birthDate, updated_at: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
           }
+          state.useBirthdate = typeof d.use_birthdate === 'boolean' ? d.use_birthdate : true;
+          state.dobPromptSeen = Boolean(d.dob_prompt_seen);
+          state.recentObservations = Array.isArray(d.recent_observations) ? d.recent_observations.slice(0, 7) : [];
           if (typeof d.reminder_time === 'string' && d.reminder_time) state.reminderTime = d.reminder_time;
           if (typeof d.push_enabled === 'boolean') state.pushEnabled = d.push_enabled;
           if (typeof d.health_sync === 'boolean') state.healthSync = d.health_sync;
@@ -1481,10 +1480,14 @@
           state.obsFeedback = null;
           state.day20FeedbackSubmitted = false;
           state.day20Accuracy = null;
+          state.recentObservations = [];
           await ref.set({
             email: (fbUser.email || '').toLowerCase(),
             lang: state.lang,
             birth_date: state.birthDate || null,
+            use_birthdate: Boolean(state.useBirthdate),
+            dob_prompt_seen: Boolean(state.dobPromptSeen),
+            recent_observations: [],
             reminder_time: state.reminderTime,
             push_enabled: Boolean(state.pushEnabled),
             health_sync: Boolean(state.healthSync),
@@ -1500,7 +1503,7 @@
           }, { merge: true });
         }
       } catch (e) {
-        showToast('Firestore profile read error');
+        showToast(state.lang === 'ko' ? '동기화 불러오기 오류 — 잠시 후 다시 시도해 주세요' : 'Sync read issue — please retry in a moment');
       } finally {
         isHydratingFromCloud = false;
       }
@@ -1513,6 +1516,9 @@
           email: (fbUser.email || '').toLowerCase(),
           lang: state.lang,
           birth_date: state.birthDate || null,
+          use_birthdate: Boolean(state.useBirthdate),
+          dob_prompt_seen: Boolean(state.dobPromptSeen),
+          recent_observations: (state.recentObservations || []).slice(0, 7),
           reminder_time: state.reminderTime,
           push_enabled: Boolean(state.pushEnabled),
           health_sync: Boolean(state.healthSync),
@@ -1629,6 +1635,7 @@
           applyLanguage();
           saveState();
           switchView('home');
+          if (queuedEntry) maybeShowDay1BirthdatePrompt();
         });
       } catch (e) {
         isFirebaseLive = false;
@@ -1659,7 +1666,7 @@
       dot.className = isBetaApproved
         ? 'inline-block w-2 h-2 rounded-full bg-emerald-400'
         : 'inline-block w-2 h-2 rounded-full bg-amber-400';
-      label.textContent = isBetaApproved ? 'Lucida · Beta Cloud' : 'Lucida · Beta Sign-in';
+      label.textContent = devMode ? (isBetaApproved ? 'Lucida · Dev Cloud' : 'Lucida · Dev Sign-in') : 'Lucida';
       badge.textContent = isBetaApproved ? 'Beta Synced' : 'Sign in required';
       badge.className = isBetaApproved
         ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
@@ -1716,20 +1723,21 @@
             actionTags,
             noRecoveryToday: Boolean(d.no_recovery_today),
             shortComment: d.short_comment || '',
+            shadowEval: d.shadow_eval || null,
             sleepHours: Number(d.sleep_hours ?? 6.8),
             meetings: Number(d.meetings ?? 4)
           });
         });
         rows.sort((a, b) => a.ts - b.ts);
         state.entries = rows;
-      } catch (e) { showToast('Firestore read error'); }
+      } catch (e) { showToast(state.lang === 'ko' ? '기록을 불러오지 못했어요. 새로고침해 주세요.' : 'Could not load your check-ins. Please refresh.'); }
     }
 
     async function saveEntryToFirestore(entry) {
       if (!isFirebaseLive || !isBetaApproved || !fbDb || !fbUser) return;
       try {
         const userRef = fbDb.collection('User').doc(fbUser.uid);
-        const docRef = await fbDb.collection('Journal_entries').add({
+        const payload = {
           uid: fbUser.uid,
           user_ref: userRef,
           date_iso: entry.dateISO,
@@ -1742,10 +1750,49 @@
           entry_time: firebase.firestore.FieldValue.serverTimestamp(),
           sleep_hours: Number(entry.sleepHours ?? 6.8),
           meetings: Number(entry.meetings ?? 4)
-        });
+        };
+        if (entry.shadowEval) payload.shadow_eval = entry.shadowEval;
+        const docRef = await fbDb.collection('Journal_entries').add(payload);
         entry.id = docRef.id;
         await syncUserProfileToFirestore(true);
-      } catch (e) { showToast('Firestore save error'); }
+      } catch (e) { showToast(state.lang === 'ko' ? '체크인 저장 중 오류가 발생했어요. 다시 시도해 주세요.' : 'Could not save your check-in. Please retry.'); }
+    }
+
+    async function updateLatestEntryShadowFeedback(obs, feedbackValue) {
+      const latest = state.entries[state.entries.length - 1];
+      if (!latest) return;
+      if (latest.shadowEval) {
+        latest.shadowEval.observation = {
+          ...(latest.shadowEval.observation || {}),
+          template_id: obs.template_id,
+          topic_key: obs.topic_key,
+          source_type: obs.source_type,
+          rhythm_exposed: Boolean(obs.rhythm_exposed),
+          user_feedback: feedbackValue
+        };
+      }
+      if (isFirebaseLive && isBetaApproved && fbDb && fbUser && latest.id && !String(latest.id).startsWith('entry_')) {
+        try {
+          await fbDb.collection('Journal_entries').doc(latest.id).set({
+            uid: fbUser.uid,
+            user_ref: fbDb.collection('User').doc(fbUser.uid),
+            emotion_scale: latest.emotionScale,
+            shadow_eval: latest.shadowEval || {
+              model_version: 'rhythm-exp-v1',
+              actual_score: latest.emotionScale,
+              observation: {
+                template_id: obs.template_id,
+                topic_key: obs.topic_key,
+                source_type: obs.source_type,
+                rhythm_exposed: Boolean(obs.rhythm_exposed),
+                user_feedback: feedbackValue
+              }
+            }
+          }, { merge: true });
+        } catch (e) {
+          console.info('[Lucida Shadow Feedback Sync]', e.message);
+        }
+      }
     }
 
     async function deleteEntryFromFirestore(docId) {
@@ -1782,10 +1829,12 @@
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (moodChartInstance) { moodChartInstance.destroy(); moodChartInstance = null; }
-      const slice = entries.slice(-20);
-      const labels = slice.length ? slice.map(e => e.label) : ['Day 1'];
-      const data = slice.length ? slice.map(e => e.emotionScale) : [null];
-      const baseline = slice.length ? slice.map(() => Number(overallAvg.toFixed(2))) : [null];
+      const intel = getIntelligence();
+      const series = intel ? intel.computeDiscoveryCalendar(entries, new Date()).dailySeries : entries.slice(-20);
+      const labels = series.length ? series.map(e => e.label) : ['Day 1'];
+      // Missing calendar dates stay null (never imputed) and render as visible gaps (spanGaps: false)
+      const data = series.length ? series.map(e => (e.emotionScale > 0 ? e.emotionScale : null)) : [null];
+      const baseline = series.length ? series.map(() => Number(overallAvg.toFixed(2))) : [null];
       const gradient = ctx.createLinearGradient(0, 0, 0, 180);
       gradient.addColorStop(0, 'rgba(45, 212, 191, 0.32)');
       gradient.addColorStop(1, 'rgba(45, 212, 191, 0.0)');
@@ -1794,7 +1843,7 @@
         data: {
           labels,
           datasets: [
-            { label: 'Mood', data, borderColor: '#2DD4BF', backgroundColor: gradient, borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#2DD4BF', fill: true, tension: 0.35 },
+            { label: 'Mood', data, borderColor: '#2DD4BF', backgroundColor: gradient, borderWidth: 2.5, pointRadius: 3.5, pointBackgroundColor: '#2DD4BF', fill: true, tension: 0.35, spanGaps: false },
             { label: 'Baseline', data: baseline, borderColor: 'rgba(148,163,184,0.45)', borderWidth: 1.5, borderDash: [4,4], pointRadius: 0, fill: false }
           ]
         },
@@ -1805,6 +1854,126 @@
             y: { min: 1, max: 5, ticks: { stepSize: 1, color: '#94A3B8', font: { size: 11 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
             x: { ticks: { color: '#94A3B8', font: { size: 10 }, maxTicksLimit: 7 }, grid: { display: false } }
           }
+        }
+      });
+    }
+
+    const DOB_MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function daysInMonth(year, month) {
+      if (!month) return 31;
+      const y = year || 2000;
+      return new Date(y, month, 0).getDate();
+    }
+
+    function renderBirthdatePicker(containerId, hiddenId, isoValue, onChange) {
+      const container = document.getElementById(containerId);
+      const hidden = document.getElementById(hiddenId);
+      if (!container || !hidden) return;
+
+      const ko = state.lang === 'ko';
+      const parts = typeof isoValue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(isoValue)
+        ? isoValue.split('-').map(Number)
+        : [0, 0, 0];
+      let selYear = parts[0] || (Number(container.dataset.selYear) || 0);
+      let selMonth = parts[1] || (Number(container.dataset.selMonth) || 0);
+      let selDay = parts[2] || (Number(container.dataset.selDay) || 0);
+      if (isoValue === '') {
+        selYear = 0; selMonth = 0; selDay = 0;
+      }
+
+      const maxYear = new Date().getFullYear() - 13;
+      const minYear = 1930;
+
+      const baseCls = 'w-full bg-slate-950/90 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-teal-300 font-medium focus:outline-none focus:border-teal-400';
+
+      const yearSel = document.createElement('select');
+      yearSel.setAttribute('aria-label', ko ? '출생 연도' : 'Birth year');
+      yearSel.className = baseCls;
+      yearSel.innerHTML = `<option value="">${ko ? '년' : 'Year'}</option>` +
+        Array.from({ length: maxYear - minYear + 1 }, (_, i) => maxYear - i)
+          .map(y => `<option value="${y}"${y === selYear ? ' selected' : ''}>${ko ? y + '년' : y}</option>`).join('');
+
+      const monthSel = document.createElement('select');
+      monthSel.setAttribute('aria-label', ko ? '출생 월' : 'Birth month');
+      monthSel.className = baseCls;
+      monthSel.innerHTML = `<option value="">${ko ? '월' : 'Month'}</option>` +
+        Array.from({ length: 12 }, (_, i) => i + 1)
+          .map(m => `<option value="${m}"${m === selMonth ? ' selected' : ''}>${ko ? m + '월' : DOB_MONTHS_EN[m - 1]}</option>`).join('');
+
+      const maxD = daysInMonth(selYear, selMonth);
+      if (selDay > maxD) selDay = maxD;
+      const daySel = document.createElement('select');
+      daySel.setAttribute('aria-label', ko ? '출생 일' : 'Birth day');
+      daySel.className = baseCls;
+      daySel.innerHTML = `<option value="">${ko ? '일' : 'Day'}</option>` +
+        Array.from({ length: maxD }, (_, i) => i + 1)
+          .map(d => `<option value="${d}"${d === selDay ? ' selected' : ''}>${ko ? d + '일' : d}</option>`).join('');
+
+      const sync = () => {
+        const y = Number(yearSel.value) || 0;
+        const m = Number(monthSel.value) || 0;
+        let d = Number(daySel.value) || 0;
+        const cap = daysInMonth(y, m);
+        if (daySel.options.length - 1 !== cap) {
+          if (d > cap) d = cap;
+          daySel.innerHTML = `<option value="">${ko ? '일' : 'Day'}</option>` +
+            Array.from({ length: cap }, (_, i) => i + 1)
+              .map(n => `<option value="${n}"${n === d ? ' selected' : ''}>${ko ? n + '일' : n}</option>`).join('');
+        }
+        container.dataset.selYear = y || '';
+        container.dataset.selMonth = m || '';
+        container.dataset.selDay = d || '';
+        const nextIso = (y && m && d)
+          ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+          : '';
+        hidden.value = nextIso;
+        if (typeof onChange === 'function') onChange(nextIso, { y, m, d });
+      };
+
+      yearSel.addEventListener('change', sync);
+      monthSel.addEventListener('change', sync);
+      daySel.addEventListener('change', sync);
+
+      container.innerHTML = '';
+      if (ko) {
+        container.appendChild(yearSel);
+        container.appendChild(monthSel);
+        container.appendChild(daySel);
+      } else {
+        container.appendChild(monthSel);
+        container.appendChild(daySel);
+        container.appendChild(yearSel);
+      }
+
+      container.dataset.selYear = selYear || '';
+      container.dataset.selMonth = selMonth || '';
+      container.dataset.selDay = selDay || '';
+      hidden.value = (selYear && selMonth && selDay)
+        ? `${selYear}-${String(selMonth).padStart(2, '0')}-${String(selDay).padStart(2, '0')}`
+        : '';
+    }
+
+    function renderSettingsDobPicker() {
+      const clearBtn = document.getElementById('btn-clear-setting-dob');
+      if (clearBtn) {
+        clearBtn.textContent = state.lang === 'ko' ? '지우기' : 'Clear';
+        clearBtn.classList.toggle('hidden', !state.birthDate);
+      }
+      renderBirthdatePicker('setting-dob-picker', 'setting-birthdate', state.birthDate || '', (iso, parts) => {
+        if (iso) {
+          state.birthDate = iso;
+          state.useBirthdate = true;
+          state.obsFeedback = null;
+          saveState();
+          renderSettingsView();
+          showToast(state.lang === 'ko' ? '생년월일 설정이 저장됐어요' : 'Birthdate updated');
+        } else if (!parts.y && !parts.m && !parts.d && state.birthDate) {
+          state.birthDate = '';
+          state.useBirthdate = false;
+          state.obsFeedback = null;
+          saveState();
+          renderSettingsView();
         }
       });
     }
@@ -1821,9 +1990,11 @@
       const devLangBtn = document.getElementById('btn-lang-toggle');
       if (devLangBtn) devLangBtn.textContent = langLabel;
       document.querySelectorAll('.lang-toggle-btn').forEach(btn => { btn.textContent = langLabel; });
+      const modalDobEl = document.getElementById('dob-intro-input');
+      renderBirthdatePicker('dob-intro-picker', 'dob-intro-input', modalDobEl ? modalDobEl.value : '');
+      renderSettingsDobPicker();
     }
 
-    const IS_DEV_MODE = new URLSearchParams(window.location.search).get('dev') === '1';
     if (IS_DEV_MODE) {
       document.getElementById('dev-toolbar')?.classList.remove('hidden');
       document.querySelectorAll('.dev-only').forEach(el => el.classList.remove('hidden'));
@@ -1863,25 +2034,43 @@
 
       updateDevToolbar();
       updateSidebarSummary();
-      if (viewName === 'input') renderInputView();
+      if (viewName === 'input') { capturePreCheckinShadowEval(); renderInputView(); }
       if (viewName === 'home') renderHomeView();
       if (viewName === 'insight') renderInsightView();
       if (viewName === 'settings') renderSettingsView();
       if (window.lucide) window.lucide.createIcons();
     }
 
-    function updateSidebarSummary() {
+    function maybeShowDay1BirthdatePrompt() {
       const a = analyzeEntries(state.entries);
-      document.getElementById('side-phase-badge').textContent = `Day ${a.daysCount}`;
-      document.getElementById('side-status-text').textContent = state.lang === 'ko'
-        ? (a.daysCount >= 15 ? '15일 프로필 완성' : a.daysCount < 5 ? `첫 패턴 해금까지 D-${Math.max(1, 5 - a.daysCount)}` : `${a.daysCount} / 15일 기록됨`)
-        : (a.daysCount >= 15 ? '15-day profile complete' : a.daysCount < 5 ? `D-${Math.max(1, 5 - a.daysCount)} to first pattern` : `${a.daysCount} / 15 days logged`);
-      document.getElementById('side-progress-bar').style.width = `${Math.min(100, Math.round((a.daysCount / 15) * 100))}%`;
+      if (a.uniqueDays === 1 && !state.dobPromptSeen && !state.birthDate) {
+        renderBirthdatePicker('dob-intro-picker', 'dob-intro-input', '');
+        document.getElementById('modal-dob-intro')?.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
     }
 
-    // Build reusable Day 20 Completion Master Card HTML + bind handlers
+    function updateSidebarSummary() {
+      const a = analyzeEntries(state.entries);
+      const ko = state.lang === 'ko';
+      const calLabel = a.calendarDay > 0
+        ? (a.calendarDay <= 15 ? `Day ${a.calendarDay} of 15` : `Day ${a.calendarDay}`)
+        : 'Day 0 of 15';
+      document.getElementById('side-phase-badge').textContent = calLabel;
+      document.getElementById('side-status-text').textContent = ko
+        ? (a.uniqueDays >= 15
+            ? `15회 체크인 완료 · 나만의 인사이트`
+            : `${a.uniqueDays}회 체크인 완료${a.calendarDay > a.uniqueDays ? ` (경과 ${a.calendarDay}일)` : ''}`)
+        : (a.uniqueDays >= 15
+            ? `15 check-ins completed · Personal Insights`
+            : `${a.uniqueDays} check-in${a.uniqueDays === 1 ? '' : 's'} completed`);
+      document.getElementById('side-progress-bar').style.width = `${Math.min(100, Math.round((a.uniqueDays / 15) * 100))}%`;
+    }
+
+    // Build reusable Day 15 Personal Insights Card HTML + bind handlers
     function renderMasterCompletionCard(container, analysis, isInsightView) {
       const ko = state.lang === 'ko';
+      const hasEvidence = analysis.readiness ? analysis.readiness.hasSufficientEvidence : (analysis.boosters.length > 0 || analysis.triggers.length > 0);
       const topConfirmed = state.confirmedPatterns.slice(0, 3);
       const fallbackTop = analysis.boosters.slice(0, 3);
       const summaryPatterns = topConfirmed.length ? topConfirmed.map(p => p.text) : fallbackTop.map(b => `${tagLabel(b.tag)} (+${b.lift.toFixed(1)}${ko ? '점' : ''})`);
@@ -1892,28 +2081,34 @@
         <div class="synthesis-card rounded-2xl p-5 fade-in">
           <div class="flex items-center justify-between mb-3">
             <span class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-300 uppercase tracking-wider">
-              <i data-lucide="award" class="w-4 h-4"></i>
-              Personal Operating Manual · v1.0
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              ${ko ? '나만의 인사이트 · 15-Day Discovery' : 'Your Personal Insights · 15-Day Discovery'}
             </span>
-            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-400/20 text-teal-200 border border-teal-400/40">${ko ? '15일 Discovery 완주' : 'Discovery Complete'}</span>
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-400/20 text-teal-200 border border-teal-400/40">${ko ? '15회 체크인 완료' : '15 Check-ins Completed'}</span>
           </div>
 
+          ${!hasEvidence ? `
+            <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3.5 mb-4">
+              <p class="text-xs text-slate-300 leading-relaxed">${ko ? '15일 체크인을 마쳤지만, 기록 간의 차이나 태그 다양성이 적어 뚜렷한 패턴을 단정하기엔 근거가 부족합니다. 몇 번 더 다양한 상황의 기록을 남기면 더 선명한 인사이트가 드러납니다.' : 'You completed 15 check-ins, though your logs did not have enough variation or tags yet to surface confident patterns. Adding a few more varied check-ins will sharpen your insights.'}</p>
+            </div>
+          ` : `
           <div class="space-y-2.5 mb-4">
             <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3">
-              <p class="text-[11px] font-semibold text-teal-300 mb-1">${ko ? '1. 확정된 핵심 패턴 요약' : '1. Confirmed Core Patterns'}</p>
-              <p class="text-xs text-slate-200 leading-relaxed">${summaryPatterns.length ? summaryPatterns.join(' · ') : (ko ? '15일 기록 기반 핵심 패턴이 확정됐습니다.' : 'Core patterns finalized from 15 days of logs.')}</p>
+              <p class="text-[11px] font-semibold text-teal-300 mb-1">${ko ? '1. 발견된 핵심 패턴 요약' : '1. Key Emerging Patterns'}</p>
+              <p class="text-xs text-slate-200 leading-relaxed">${summaryPatterns.length ? summaryPatterns.join(' · ') : (ko ? '15일간의 실제 체크인을 바탕으로 패턴을 정리했습니다.' : 'Patterns summarized from your 15 days of check-ins.')}</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="rounded-xl bg-slate-950/60 border border-amber-500/30 p-3">
-                <p class="text-[11px] font-semibold text-amber-300 mb-1">${ko ? '2. 가장 반응 좋았던 1순위 개입' : '2. #1 Intervention'}</p>
-                <p class="text-xs font-bold text-white">${bestBooster ? `${tagLabel(bestBooster.tag)} — ${tagHint(bestBooster.tag)}` : (ko ? '5분 야외 산책' : '5-min outdoor walk')}</p>
+                <p class="text-[11px] font-semibold text-amber-300 mb-1">${ko ? '2. 도움이 된 회복 행동' : '2. Helpful Reset Habit'}</p>
+                <p class="text-xs font-bold text-white">${bestBooster ? `${tagLabel(bestBooster.tag)} — ${tagHint(bestBooster.tag)}` : (ko ? '아직 뚜렷한 회복 태그가 부족해요' : 'Not enough recovery tags yet')}</p>
               </div>
               <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3">
-                <p class="text-[11px] font-semibold text-slate-300 mb-1">${ko ? '3. 에너지 리듬·소모 흐름 경향' : '3. Energy Rhythm & Drain Trend'}</p>
-                <p class="text-xs text-slate-200">${worstTrigger ? (ko ? `${tagLabel(worstTrigger.tag)}이 있는 날 평균 ${worstTrigger.avg.toFixed(1)}점으로 저하 경향` : `${worstTrigger.tag} days averaged ${worstTrigger.avg.toFixed(1)}/5`) : (ko ? '에너지가 떨어지기 전 짧은 전환 시 유지력 상승' : 'Short intentional resets before dips preserve energy')}</p>
+                <p class="text-[11px] font-semibold text-slate-300 mb-1">${ko ? '3. 에너지에 영향을 준 상황' : '3. Demanding Context'}</p>
+                <p class="text-xs text-slate-200">${worstTrigger ? (ko ? `${tagLabel(worstTrigger.tag)}이 있었던 날 평균 ${worstTrigger.avg.toFixed(1)}점` : `${worstTrigger.tag} days averaged ${worstTrigger.avg.toFixed(1)}/5`) : (ko ? '뚜렷한 소모 요인이 아직 확인되지 않았어요' : 'No clear recurring drainer detected yet')}</p>
               </div>
             </div>
           </div>
+          `}
 
           <div class="border-t border-slate-700/60 pt-3.5" id="master-feedback-area-${isInsightView ? 'ins' : 'home'}">
             ${state.day20FeedbackSubmitted ? `
@@ -1990,141 +2185,85 @@
     function renderHomeView() {
       const a = analyzeEntries(state.entries);
       const ko = state.lang === 'ko';
+      const tier = a.readiness ? a.readiness.tier : 0;
       const stageBadge = document.getElementById('home-stage-badge');
       const topSlot = document.getElementById('home-top-slot');
       const actionCard = document.getElementById('home-action-card');
 
       topSlot.innerHTML = '';
 
-      // --- STAGE A: Day 1~4 (Observation Comment + Mini Tip, NO Suggested Action card) ---
-      if (a.daysCount < 5) {
-        const dLeft = Math.max(1, 5 - a.daysCount);
-        stageBadge.textContent = ko ? `첫 패턴 해금까지 D-${dLeft}` : `D-${dLeft} to first pattern`;
-        stageBadge.className = 'text-[11px] font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-200 border border-indigo-400/35';
-        actionCard.classList.add('hidden');
-
-        const obs = buildObservation(a);
-        const fb = state.obsFeedback;
-
-        topSlot.innerHTML = `
-          <div class="indigo-card rounded-2xl p-5 fade-in">
-            <div class="flex items-center justify-between mb-2">
-              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-200">
-                <i data-lucide="eye" class="w-4 h-4"></i>
-                ${ko ? '오늘의 관찰 코멘트' : "Today's Observation"}
-              </span>
-              <span class="text-[11px] text-slate-400">Day ${a.daysCount || 1}</span>
-            </div>
-            <p class="text-sm font-medium text-white leading-relaxed mb-4">${obs.text}</p>
-
-            ${!fb ? `
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button type="button" id="btn-obs-match" class="py-2.5 px-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-bold transition">
-                  ${ko ? '맞아요, 지금 딱 그래요' : 'Yes, that matches'}
-                </button>
-                <button type="button" id="btn-obs-miss" class="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
-                  ${ko ? '아니요, 오늘은 괜찮아요' : 'No, I feel fine today'}
-                </button>
-              </div>
-            ` : fb.match ? `
-              <div class="action-highlight rounded-xl px-3.5 py-2.5 flex items-center gap-2">
-                <i data-lucide="lightbulb" class="w-4 h-4 text-amber-300 shrink-0"></i>
-                <p class="text-xs font-semibold text-amber-100">${obs.tip}</p>
-              </div>
-            ` : fb.reasonSubmitted ? `
-              <p class="text-xs text-teal-300 font-medium">${ko ? '피드백 감사합니다! 다음 관찰에 반영할게요.' : "Thanks for the feedback — we'll sharpen future observations."}</p>
-            ` : `
-              <div class="flex gap-2">
-                <input id="obs-reason-input" type="text" placeholder="${ko ? '어떤 점이 달랐나요?' : 'What felt different today?'}" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400" />
-                <button id="btn-obs-reason-send" type="button" class="px-4 py-2 rounded-xl bg-teal-400 text-slate-950 text-xs font-bold shrink-0">${ko ? '보내기' : 'Send'}</button>
-              </div>
-            `}
-
-            ${!state.birthDate ? `
-              <div class="mt-3.5 pt-3 border-t border-slate-700/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span class="text-[11px] text-slate-300">${ko ? '생년월일을 입력하면 내 리듬에 맞춘 더 정교한 관찰이 열려요.' : 'Add your birthdate to calibrate daily observations to your personal rhythm.'}</span>
-                <input id="home-inline-birthdate" type="date" aria-label="Birthdate" class="shrink-0 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-teal-300 font-medium focus:outline-none focus:border-teal-400" />
-              </div>
-            ` : ''}
-          </div>`;
-
-        const inlineDob = document.getElementById('home-inline-birthdate');
-        if (inlineDob) {
-          inlineDob.addEventListener('change', (e) => {
-            if (e.target.value) {
-              state.birthDate = e.target.value;
-              state.obsFeedback = null;
-              saveState();
-              showToast(ko ? '생년월일이 반영되어 오늘의 관찰이 업데이트됐어요' : "Birthdate saved — today's observation updated");
-              renderHomeView();
-              if (window.lucide) window.lucide.createIcons();
-            }
-          });
-        }
-
-        const matchBtn = document.getElementById('btn-obs-match');
-        if (matchBtn) {
-          matchBtn.addEventListener('click', async () => {
-            state.obsFeedback = { match: true, miniTipShown: true };
-            saveState();
-            await logEvent('daily_observation_feedback', {
-              observation_text: obs.text,
-              input_snapshot: a.latestEntry ? { emotion_scale: a.latestEntry.emotionScale, action_tags: a.latestEntry.actionTags } : null,
-              backbone_score: a.backboneScore,
-              backbone_signal: a.backbone ? a.backbone.signal : null,
-              match: true,
-              mini_tip_shown: obs.tip
-            });
-            showToast(ko ? '일치 로그 저장됨 · 미니 팁이 열렸어요' : 'Saved · Mini tip unlocked');
-            renderHomeView();
-            if (window.lucide) window.lucide.createIcons();
-          });
-        }
-        const missBtn = document.getElementById('btn-obs-miss');
-        if (missBtn) {
-          missBtn.addEventListener('click', async () => {
-            state.obsFeedback = { match: false, reasonSubmitted: false };
-            saveState();
-            await logEvent('daily_observation_feedback', {
-              observation_text: obs.text,
-              input_snapshot: a.latestEntry ? { emotion_scale: a.latestEntry.emotionScale, action_tags: a.latestEntry.actionTags } : null,
-              backbone_score: a.backboneScore,
-              backbone_signal: a.backbone ? a.backbone.signal : null,
-              match: false,
-              mini_tip_shown: null
-            });
-            renderHomeView();
-            if (window.lucide) window.lucide.createIcons();
-          });
-        }
-        const reasonSend = document.getElementById('btn-obs-reason-send');
-        if (reasonSend) {
-          reasonSend.addEventListener('click', async () => {
-            const val = document.getElementById('obs-reason-input').value.trim();
-            state.obsFeedback = { match: false, reasonSubmitted: true };
-            saveState();
-            await logEvent('daily_observation_feedback', {
-              observation_text: obs.text,
-              input_snapshot: a.latestEntry ? { emotion_scale: a.latestEntry.emotionScale, action_tags: a.latestEntry.actionTags } : null,
-              backbone_score: a.backboneScore,
-              backbone_signal: a.backbone ? a.backbone.signal : null,
-              match: false,
-              reason: val || null,
-              mini_tip_shown: null
-            });
-            showToast(ko ? '사유가 저장됐어요' : 'Feedback saved');
-            renderHomeView();
-          });
+      const todayISO = getLocalTodayISO();
+      const obs = buildObservation(a);
+      lastRenderedObservation = obs;
+      if (a.uniqueDays > 0) {
+        const existingToday = (state.recentObservations || []).find(r => r && r.date_iso === todayISO);
+        if (!existingToday) {
+          recordRecentObservation(obs, todayISO, null);
         }
       }
 
-      // --- STAGE B: Day 5~14 (Strict separation: Verification Card ABOVE Action Card) ---
-      else if (a.daysCount < 15) {
-        stageBadge.textContent = ko ? '개인 데이터 기반' : 'Personal Data';
+      const dayProgressPill = a.calendarDay > 0
+        ? (ko
+            ? `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays}회 체크인`
+            : `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays} check-in${a.uniqueDays === 1 ? '' : 's'}`)
+        : (ko ? 'Day 1 of 15' : 'Day 1 of 15');
+
+      const fb = (state.obsFeedback && state.obsFeedback.dateISO === todayISO) ? state.obsFeedback : null;
+      const obsCardHtml = `
+        <div class="indigo-card rounded-2xl p-5 fade-in">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-200">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+              ${ko ? '오늘의 관찰' : "Today's Observation"}
+            </span>
+            <span class="text-[11px] text-slate-400">${dayProgressPill}</span>
+          </div>
+          <p class="text-sm font-bold text-white leading-snug mb-1.5">${obs.headline}</p>
+          <p class="text-xs sm:text-[13px] text-slate-200/95 leading-relaxed mb-4">${obs.body}</p>
+
+          ${!fb ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" id="btn-obs-match" class="py-2.5 px-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-bold transition">
+                ${ko ? '제 이야기 같아요.' : 'That sounds like me.'}
+              </button>
+              <button type="button" id="btn-obs-miss" class="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+                ${ko ? '조금 다른 것 같아요.' : 'Not quite.'}
+              </button>
+            </div>
+          ` : fb.match ? `
+            <div class="action-highlight rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-300 shrink-0"></i>
+              <p class="text-xs font-semibold text-amber-100">${obs.tip}</p>
+            </div>
+          ` : fb.reasonSubmitted ? `
+            <p class="text-xs text-teal-300 font-medium">${ko ? '알려주셔서 감사해요. 다음 관찰에 반영할게요.' : "Thanks for letting Lucida know — we'll adapt future observations."}</p>
+          ` : `
+            <div class="flex gap-2">
+              <input id="obs-reason-input" type="text" placeholder="${ko ? '어떤 점이 달랐나요? (선택)' : 'What felt different today? (optional)'}" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400" />
+              <button id="btn-obs-reason-send" type="button" class="px-4 py-2 rounded-xl bg-teal-400 text-slate-950 text-xs font-bold shrink-0">${ko ? '보내기' : 'Send'}</button>
+            </div>
+          `}
+        </div>`;
+
+      // --- STAGE A: Tier 0 (Day 1~4 — Daily Observation focus) ---
+      if (tier === 0) {
+        const dLeft = Math.max(1, 5 - a.uniqueDays);
+        stageBadge.textContent = ko ? `첫 번째 발견까지 ${dLeft}회` : `${dLeft} check-in${dLeft === 1 ? '' : 's'} to First Discovery`;
+        stageBadge.className = 'text-[11px] font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-200 border border-indigo-400/35';
+        actionCard.classList.add('hidden');
+        topSlot.innerHTML = obsCardHtml;
+      }
+
+      // --- STAGE B: Tier 1-2 (Day 5~14 — Your First Discovery / Your Emerging Patterns) ---
+      else if (tier < 3) {
+        stageBadge.textContent = tier === 2
+          ? (ko ? '드러나기 시작한 패턴' : 'Your Emerging Patterns')
+          : (ko ? '첫 번째 발견' : 'Your First Discovery');
         stageBadge.className = 'text-[11px] font-semibold px-3 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/35';
         actionCard.classList.remove('hidden');
 
         const pendingPat = getPendingVerificationPattern(a);
+        let verifyHtml = '';
         if (pendingPat) {
           const patSummary = ko
             ? `${tagLabel(pendingPat.tag)} 기록일(${pendingPat.count}일)의 평균 기분이 ${pendingPat.avg.toFixed(1)}점으로 평소(${a.overallAvg.toFixed(1)}점)보다 +${Math.max(0, pendingPat.lift).toFixed(1)}점 높았어요.`
@@ -2132,37 +2271,43 @@
 
           const isRejectOpen = state.pendingRejectPatternId === pendingPat.id;
 
-          topSlot.innerHTML = `
-            <div class="verify-card rounded-2xl p-5 fade-in">
+          verifyHtml = `
+            <div class="verify-card rounded-2xl p-5 fade-in mb-4">
               <div class="flex items-center justify-between mb-2">
                 <span class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-300">
                   <i data-lucide="sparkles" class="w-4 h-4"></i>
-                  ${ko ? '새로 해금된 패턴 검증' : 'Newly Unlocked Pattern'}
+                  ${tier === 2 ? (ko ? '드러나기 시작한 패턴 확인' : 'Your Emerging Pattern') : (ko ? '첫 번째 발견 확인' : 'Your First Discovery')}
                 </span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-400/20 text-teal-200 border border-teal-400/40">${ko ? '1회 확인' : 'Quick check'}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-400/20 text-teal-200 border border-teal-400/40">${ko ? '1-Tap 확인' : 'Quick check'}</span>
               </div>
               <p class="text-sm font-semibold text-white leading-relaxed mb-3.5">${patSummary}</p>
 
               ${!isRejectOpen ? `
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button type="button" id="btn-pat-confirm" class="py-2.5 px-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-bold transition">
-                    ${ko ? '🎯 정확해 (내 패턴으로 고정)' : '🎯 Spot on (Pin pattern)'}
+                    ${ko ? '제 이야기 같아요.' : 'That sounds like me.'}
                   </button>
                   <button type="button" id="btn-pat-reject" class="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
-                    ${ko ? '❌ 아니야 (이건 틀림)' : '❌ Not quite (Dismiss)'}
+                    ${ko ? '조금 다른 것 같아요.' : 'Not quite.'}
                   </button>
                 </div>
               ` : `
                 <div class="space-y-2">
-                  <input id="pat-reject-reason" type="text" placeholder="${ko ? '왜 다르게 느끼셨나요? (선택)' : 'Why did this feel off? (optional)'}" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400" />
+                  <input id="pat-reject-reason" type="text" placeholder="${ko ? '어떤 점이 다르게 느껴지셨나요? (선택)' : 'Why did this feel off? (optional)'}" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400" />
                   <div class="flex gap-2">
-                    <button id="btn-pat-reject-submit" type="button" class="flex-1 py-2 rounded-xl bg-rose-400 hover:bg-rose-300 text-slate-950 text-xs font-bold">${ko ? '오답으로 저장하고 닫기' : 'Save & dismiss'}</button>
+                    <button id="btn-pat-reject-submit" type="button" class="flex-1 py-2 rounded-xl bg-rose-400 hover:bg-rose-300 text-slate-950 text-xs font-bold">${ko ? '제외하고 닫기' : 'Save & dismiss'}</button>
                     <button id="btn-pat-reject-cancel" type="button" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">${ko ? '취소' : 'Cancel'}</button>
                   </div>
                 </div>
               `}
             </div>`;
+        }
+        topSlot.innerHTML = verifyHtml + obsCardHtml;
 
+        if (pendingPat) {
+          const patSummary = ko
+            ? `${tagLabel(pendingPat.tag)} 기록일(${pendingPat.count}일)의 평균 기분이 ${pendingPat.avg.toFixed(1)}점으로 평소(${a.overallAvg.toFixed(1)}점)보다 +${Math.max(0, pendingPat.lift).toFixed(1)}점 높았어요.`
+            : `${pendingPat.tag} days (${pendingPat.count}d) averaged ${pendingPat.avg.toFixed(1)}/5 vs. your ${a.overallAvg.toFixed(1)} baseline.`;
           const confirmBtn = document.getElementById('btn-pat-confirm');
           if (confirmBtn) {
             confirmBtn.addEventListener('click', async () => {
@@ -2170,7 +2315,7 @@
               state.forceNewPatternUnlock = false;
               saveState();
               await logEvent('pattern_verification', { pattern_id: pendingPat.id, pattern_text: patSummary, status: 'confirmed' });
-              showToast(ko ? '내 패턴으로 고정됐어요! 인사이트 탭에 보관됩니다.' : 'Pinned to your patterns in Insights!');
+              showToast(ko ? '내 패턴으로 저장됐어요! 인사이트 탭에 보관됩니다.' : 'Saved to your patterns in Insights!');
               renderHomeView();
               updateDevToolbar();
               if (window.lucide) window.lucide.createIcons();
@@ -2192,7 +2337,7 @@
               state.forceNewPatternUnlock = false;
               saveState();
               await logEvent('pattern_verification', { pattern_id: pendingPat.id, pattern_text: patSummary, status: 'rejected', reason: reason || null });
-              showToast(ko ? '오답 로그 저장 완료 · 인사이트에 기록됐어요' : 'Dismissed pattern logged in Insights');
+              showToast(ko ? '피드백이 반영됐어요' : 'Feedback saved in Insights');
               renderHomeView();
               updateDevToolbar();
               if (window.lucide) window.lucide.createIcons();
@@ -2205,19 +2350,19 @@
         }
       }
 
-      // --- STAGE C: Day 15+ (Lightweight Home CTA → opens Insight Manual Modal) ---
+      // --- STAGE C: Tier 3 (Day 15+ — Your Personal Insights + Daily Observation) ---
       else {
-        stageBadge.textContent = 'Manual v1.0';
+        stageBadge.textContent = ko ? '나만의 인사이트' : 'Your Personal Insights';
         stageBadge.className = 'text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
         actionCard.classList.remove('hidden');
         topSlot.innerHTML = `
-          <button id="btn-home-open-manual" type="button" class="w-full rounded-2xl px-4 py-3.5 bg-gradient-to-r from-teal-500/15 to-amber-400/15 hover:from-teal-500/25 hover:to-amber-400/25 border border-amber-400/35 flex items-center justify-between gap-3 text-left transition fade-in">
+          <button id="btn-home-open-manual" type="button" class="w-full mb-4 rounded-2xl px-4 py-3.5 bg-gradient-to-r from-teal-500/15 to-amber-400/15 hover:from-teal-500/25 hover:to-amber-400/25 border border-amber-400/35 flex items-center justify-between gap-3 text-left transition fade-in">
             <div class="flex items-center gap-2.5 min-w-0">
-              <i data-lucide="book-open" class="w-4 h-4 text-amber-300 shrink-0"></i>
-              <span class="text-sm font-semibold text-white truncate">${ko ? "'나 사용 설명서'가 완성되었어요. 보러갈까요?" : "Your Personal Operating Manual is ready. Take a look?"}</span>
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-300 shrink-0"></i>
+              <span class="text-sm font-semibold text-white truncate">${ko ? '15일간의 나만의 인사이트가 준비되었어요. 보러갈까요?' : 'Your Personal Insights are ready. Take a look?'}</span>
             </div>
             <i data-lucide="chevron-right" class="w-4 h-4 text-amber-300 shrink-0"></i>
-          </button>`;
+          </button>` + obsCardHtml;
         const homeManualBtn = document.getElementById('btn-home-open-manual');
         if (homeManualBtn) {
           homeManualBtn.addEventListener('click', () => {
@@ -2225,6 +2370,84 @@
             openManualModal();
           });
         }
+      }
+
+      // Bind Daily Observation 1-Tap feedback handlers across ALL tiers
+      const matchBtn = document.getElementById('btn-obs-match');
+      if (matchBtn) {
+        matchBtn.addEventListener('click', async () => {
+          state.obsFeedback = { match: true, miniTipShown: true, dateISO: todayISO };
+          recordRecentObservation(obs, todayISO, 'match');
+          saveState();
+          await updateLatestEntryShadowFeedback(obs, 'match');
+          await logEvent('daily_observation_feedback', {
+            observation_headline: obs.headline,
+            observation_text: obs.body,
+            template_id: obs.template_id,
+            topic_key: obs.topic_key,
+            source_type: obs.source_type,
+            rhythm_exposed: Boolean(obs.rhythm_exposed),
+            experiment_mode: getExperimentMode(),
+            input_snapshot: a.latestEntry ? { emotion_scale: a.latestEntry.emotionScale, action_tags: a.latestEntry.actionTags } : null,
+            backbone_score: a.backboneScore,
+            backbone_signal: a.expRhythm ? a.expRhythm.signal : null,
+            match: true,
+            mini_tip_shown: obs.tip
+          });
+          showToast(ko ? '공감이 기록됐어요 · 다음 관찰에 반영할게요' : 'Noted — Lucida will learn from this');
+          renderHomeView();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      }
+      const missBtn = document.getElementById('btn-obs-miss');
+      if (missBtn) {
+        missBtn.addEventListener('click', async () => {
+          state.obsFeedback = { match: false, reasonSubmitted: false, dateISO: todayISO };
+          recordRecentObservation(obs, todayISO, 'miss');
+          saveState();
+          await updateLatestEntryShadowFeedback(obs, 'miss');
+          await logEvent('daily_observation_feedback', {
+            observation_headline: obs.headline,
+            observation_text: obs.body,
+            template_id: obs.template_id,
+            topic_key: obs.topic_key,
+            source_type: obs.source_type,
+            rhythm_exposed: Boolean(obs.rhythm_exposed),
+            experiment_mode: getExperimentMode(),
+            input_snapshot: a.latestEntry ? { emotion_scale: a.latestEntry.emotionScale, action_tags: a.latestEntry.actionTags } : null,
+            backbone_score: a.backboneScore,
+            backbone_signal: a.expRhythm ? a.expRhythm.signal : null,
+            match: false,
+            mini_tip_shown: null
+          });
+          renderHomeView();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      }
+      const reasonSend = document.getElementById('btn-obs-reason-send');
+      if (reasonSend) {
+        reasonSend.addEventListener('click', async () => {
+          const val = document.getElementById('obs-reason-input').value.trim();
+          state.obsFeedback = { match: false, reasonSubmitted: true, dateISO: todayISO };
+          saveState();
+          await logEvent('daily_observation_feedback', {
+            observation_headline: obs.headline,
+            observation_text: obs.body,
+            template_id: obs.template_id,
+            topic_key: obs.topic_key,
+            source_type: obs.source_type,
+            rhythm_exposed: Boolean(obs.rhythm_exposed),
+            experiment_mode: getExperimentMode(),
+            input_snapshot: a.latestEntry ? { emotion_scale: a.latestEntry.emotionScale, action_tags: a.latestEntry.actionTags } : null,
+            backbone_score: a.backboneScore,
+            backbone_signal: a.expRhythm ? a.expRhythm.signal : null,
+            match: false,
+            reason: val || null,
+            mini_tip_shown: null
+          });
+          showToast(ko ? '피드백이 저장됐어요' : 'Feedback saved');
+          renderHomeView();
+        });
       }
 
       // Populate Action Card (strictly NO verification buttons inside!)
@@ -2273,11 +2496,15 @@
         }
       }
 
-      // Chart & Metrics below chart
-      document.getElementById('chart-range-label').textContent = a.daysCount ? `Last ${Math.min(20, a.daysCount)} days` : 'No entries';
+      // Chart & Metrics below chart (Separate Calendar Elapsed Day vs Unique Check-ins Completed)
+      document.getElementById('chart-range-label').textContent = a.calendarDay > 0
+        ? (ko
+            ? `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays}회 체크인`
+            : `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays} check-in${a.uniqueDays === 1 ? '' : 's'}`)
+        : (ko ? '아직 기록 없음' : 'No entries');
       renderMoodChart(state.entries, a.overallAvg);
-      document.getElementById('stat-avg-mood').textContent = a.daysCount ? a.overallAvg.toFixed(1) : '–';
-      document.getElementById('stat-days').textContent = `${a.daysCount} / 15`;
+      document.getElementById('stat-avg-mood').textContent = a.uniqueDays ? a.overallAvg.toFixed(1) : '–';
+      document.getElementById('stat-days').textContent = `${a.uniqueDays} / 15`;
       if (a.boosters.length > 0) {
         const top = a.boosters[0];
         document.getElementById('stat-top-tag').textContent = `${tagLabel(top.tag)} (${top.lift >= 0 ? '+' : ''}${top.lift.toFixed(1)})`;
@@ -2326,9 +2553,12 @@
     function renderInsightView() {
       const a = analyzeEntries(state.entries);
       const ko = state.lang === 'ko';
-      document.getElementById('insight-subtitle').textContent = a.daysCount > 0
-        ? (ko ? `누적 ${a.daysCount}일 기준 · 내 평균 기분 ${a.overallAvg.toFixed(1)}점` : `${a.daysCount} days logged · baseline ${a.overallAvg.toFixed(1)}`)
-        : (ko ? 'Day 5 패턴 #1 → Day 10 패턴 #2 → Day 15 패턴 #3 & 나만의 Manual 해금' : 'Day 5 Pattern #1 → Day 10 Pattern #2 → Day 15 Pattern #3 & Manual');
+      const tier = a.readiness ? a.readiness.tier : 0;
+      document.getElementById('insight-subtitle').textContent = a.uniqueDays > 0
+        ? (ko
+            ? `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays}회 체크인 완료 · 평균 ${a.overallAvg.toFixed(1)}점`
+            : `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays} check-ins completed · baseline ${a.overallAvg.toFixed(1)}`)
+        : (ko ? 'Day 5 첫 번째 발견 → Day 10 드러나기 시작한 패턴 → Day 15 나만의 인사이트' : 'Day 5 Your First Discovery → Day 10 Your Emerging Patterns → Day 15 Your Personal Insights');
 
       const setStep = (id, statusId, unlocked, activeText, lockedText) => {
         const box = document.getElementById(id);
@@ -2339,34 +2569,34 @@
         st.textContent = unlocked ? activeText : lockedText;
         st.className = unlocked ? 'text-[10px] font-semibold text-teal-300 mt-0.5' : 'text-[10px] text-slate-500 mt-0.5';
       };
-      setStep('ms-step-5', 'ms-5-status', a.daysCount >= 5, ko ? '해금됨' : 'Unlocked', `D-${Math.max(1, 5 - a.daysCount)}`);
-      setStep('ms-step-12', 'ms-12-status', a.daysCount >= 10, ko ? '해금됨' : 'Unlocked', `D-${Math.max(1, 10 - a.daysCount)}`);
-      setStep('ms-step-20', 'ms-20-status', a.daysCount >= 15, ko ? '완성됨' : 'Done', `D-${Math.max(1, 15 - a.daysCount)}`);
+      setStep('ms-step-5', 'ms-5-status', tier >= 1, ko ? '열림' : 'Unlocked', ko ? `${Math.max(1, 5 - a.uniqueDays)}회 남음` : `${Math.max(1, 5 - a.uniqueDays)} left`);
+      setStep('ms-step-12', 'ms-12-status', tier >= 2, ko ? '열림' : 'Unlocked', ko ? `${Math.max(1, 10 - a.uniqueDays)}회 남음` : `${Math.max(1, 10 - a.uniqueDays)} left`);
+      setStep('ms-step-20', 'ms-20-status', tier >= 3, ko ? '완성됨' : 'Ready', ko ? `${Math.max(1, 15 - a.uniqueDays)}회 남음` : `${Math.max(1, 15 - a.uniqueDays)} left`);
 
       document.getElementById('calibration-label').textContent = ko
-        ? (a.daysCount >= 15 ? '패턴 신뢰도 · 전체 분석 완료' : `패턴 신뢰도 · 누적 ${a.daysCount} / 15일`)
-        : (a.daysCount >= 15 ? 'Pattern Confidence · Complete' : `Pattern Confidence · ${a.daysCount} / 15 days`);
+        ? (tier >= 3 ? '개인 인사이트 · 15회 체크인 완료' : `발견 진행도 · ${a.uniqueDays} / 15회 체크인`)
+        : (tier >= 3 ? 'Personal Insights · 15 Check-ins Completed' : `Discovery Progress · ${a.uniqueDays} / 15 check-ins`);
       document.getElementById('confidence-value').textContent = `${a.confidence}%`;
       document.getElementById('confidence-bar').style.width = `${a.confidence}%`;
 
-      // Button under confidence bar: "나도 몰랐던 나 자신 Manual 열기" (locked until Day 15, unlocked on Day 15+)
+      // Button under progress bar: "Your Personal Insights"
       const openManualBtn = document.getElementById('btn-open-manual-modal');
       const openManualLabel = document.getElementById('open-manual-btn-label');
       if (openManualBtn && openManualLabel) {
-        if (a.daysCount >= 15) {
+        if (tier >= 3) {
           openManualBtn.disabled = false;
           openManualBtn.className = 'mt-3.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-400/25 to-amber-400/25 hover:from-teal-400/35 hover:to-amber-400/35 border border-amber-400/50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-lg shadow-amber-500/10';
-          openManualLabel.textContent = ko ? '나도 몰랐던 나 자신 Manual 열기' : 'Open My Personal Operating Manual';
+          openManualLabel.textContent = ko ? '나만의 인사이트 열기' : 'Open Your Personal Insights';
         } else {
           openManualBtn.disabled = false;
           openManualBtn.className = 'mt-3.5 w-full py-2.5 rounded-xl bg-slate-900/70 hover:bg-slate-800/80 border border-slate-700/80 text-slate-400 text-xs font-medium flex items-center justify-center gap-1.5 transition';
-          openManualLabel.textContent = ko ? `🔒 나도 몰랐던 나 자신 Manual 열기 (D-${Math.max(1, 15 - a.daysCount)})` : `🔒 Open My Personal Manual (D-${Math.max(1, 15 - a.daysCount)})`;
+          openManualLabel.textContent = ko ? `🔒 나만의 인사이트 미리보기 (${a.uniqueDays}/15회)` : `🔒 Preview Your Personal Insights (${a.uniqueDays}/15 check-ins)`;
         }
       }
 
-      // Day 15+ keeps inline slot clean and auto-opens the Report modal once on unlock
+      // Day 15+ keeps inline slot clean and auto-opens the Insights modal once on unlock
       const masterSlot = document.getElementById('insight-master-slot');
-      if (a.daysCount >= 15) {
+      if (tier >= 3) {
         renderMasterCompletionCard(masterSlot, a, true);
         if (!state.manualAutoOpened) {
           state.manualAutoOpened = true;
@@ -2377,11 +2607,11 @@
         masterSlot.innerHTML = '';
       }
 
-      // Pattern archive cards
+      // Pattern archive cards (tier-gated, never fabricated when evidence is sparse)
       document.getElementById('insight-verified-count').textContent = ko ? `확정 ${state.confirmedPatterns.length} · 제외 ${state.rejectedPatterns.length}` : `Confirmed ${state.confirmedPatterns.length} · Dismissed ${state.rejectedPatterns.length}`;
       const container = document.getElementById('patterns-container');
       container.innerHTML = '';
-      const unlockedCount = a.daysCount >= 15 ? 3 : a.daysCount >= 10 ? 2 : a.daysCount >= 5 ? 1 : 0;
+      const unlockedCount = tier >= 3 ? 3 : tier >= 2 ? 2 : tier >= 1 ? 1 : 0;
 
       for (let i = 0; i < 3; i++) {
         const card = document.createElement('div');
@@ -2406,19 +2636,32 @@
             <div class="action-highlight rounded-xl px-3.5 py-2.5 flex items-center gap-2">
               <i data-lucide="arrow-right-circle" class="w-4 h-4 text-amber-300 shrink-0"></i>
               <div class="min-w-0">
-                <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-300">${ko ? '추천 개입' : 'SUGGESTED ACTION'}</span>
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-300">${ko ? '도움이 된 회복' : 'SUGGESTED RESET'}</span>
                 <span class="text-xs font-bold text-white">${tagHint(item.tag)}</span>
               </div>
             </div>`;
+        } else if (i < unlockedCount && !item) {
+          card.className = 'glass-card rounded-2xl p-4 border-slate-800';
+          card.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300"><i data-lucide="compass" class="w-3.5 h-3.5 text-teal-400"></i>${ko ? `패턴 #${i + 1}` : `Pattern #${i + 1}`}</span>
+              <span class="text-[10px] text-slate-500">${ko ? '근거 수집 중' : 'Gathering evidence'}</span>
+            </div>
+            <p class="text-xs text-slate-400">${ko ? '아직 이 구간에서 확실히 반복된 패턴이 보이지 않아요. 조금 더 다양한 체크인이 쌓이면 자연스럽게 드러납니다.' : 'Not enough recurring evidence yet to confirm a pattern here. A few more varied check-ins will help it emerge.'}</p>`;
         } else {
           const targetDay = i === 0 ? 5 : i === 1 ? 10 : 15;
+          const stepTitle = i === 0
+            ? (ko ? '첫 번째 발견' : 'Your First Discovery')
+            : i === 1
+              ? (ko ? '드러나기 시작한 패턴' : 'Your Emerging Patterns')
+              : (ko ? '나만의 인사이트' : 'Your Personal Insights');
           card.className = 'glass-card rounded-2xl p-4 opacity-70';
           card.innerHTML = `
             <div class="flex items-center justify-between mb-1">
-              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i>${ko ? `패턴 #${i + 1}` : `Pattern #${i + 1}`}</span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i>${stepTitle}</span>
               <span class="text-[10px] text-slate-500">Day ${targetDay}</span>
             </div>
-            <p class="text-xs text-slate-400">${ko ? `해금까지 D-${Math.max(1, targetDay - a.daysCount)} 남았습니다.` : `Unlocks in D-${Math.max(1, targetDay - a.daysCount)}.`}</p>`;
+            <p class="text-xs text-slate-400">${ko ? `고유 체크인 ${Math.max(1, targetDay - a.uniqueDays)}회 더 쌓이면 열려요.` : `Unlocks after ${Math.max(1, targetDay - a.uniqueDays)} more check-in${Math.max(1, targetDay - a.uniqueDays) === 1 ? '' : 's'}.`}</p>`;
         }
         container.appendChild(card);
       }
@@ -2546,12 +2789,6 @@
         : (state.lang === 'ko' ? `${recDisplayCount} / 3 선택` : `${recDisplayCount} / 3`);
       document.getElementById('drain-count-label').textContent = drainLabel;
       document.getElementById('recovery-count-label').textContent = recLabel;
-      const dobCard = document.getElementById('input-birthdate-card');
-      const dobInput = document.getElementById('input-birthdate');
-      if (dobCard && dobInput) {
-        dobInput.value = state.birthDate || '';
-        dobCard.classList.toggle('hidden', Boolean(state.birthDate));
-      }
       const syncPrev = document.getElementById('sync-preview-text');
       if (syncPrev) syncPrev.textContent = state.toughDaySim ? 'Tough day sim' : 'Normal day';
       const toughBtn = document.getElementById('btn-toggle-tough-day');
@@ -2577,7 +2814,9 @@
 
     function renderSettingsView() {
       document.getElementById('setting-reminder-time').value = state.reminderTime;
-      document.getElementById('setting-birthdate').value = state.birthDate;
+      renderSettingsDobPicker();
+      const useToggle = document.getElementById('toggle-use-birthdate');
+      if (useToggle) useToggle.checked = Boolean(state.useBirthdate && state.birthDate);
       const badge = document.getElementById('push-status-badge');
       badge.textContent = state.lang === 'ko' ? (state.pushEnabled ? '활성화됨' : '미설정') : (state.pushEnabled ? 'On' : 'Off');
       renderQALogs();
@@ -2662,7 +2901,8 @@
     };
 
     function computeManualInsights(entries, analysis) {
-      const valid = entries.filter(e => e.emotionScale > 0);
+      const intel = getIntelligence();
+      const valid = intel ? intel.deduplicateByDate(entries) : entries.filter(e => e.emotionScale > 0);
       const dayNamesKo = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
       const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -2683,22 +2923,22 @@
       }).sort((a, b) => a.avg - b.avg);
       const toughestDay = weekdayStats[0] || null;
 
-      // High-meeting drain check (meetings >= 5)
-      const highMeetingEntries = valid.filter(e => (e.meetings || 0) >= 5);
-      const highMeetingAvg = highMeetingEntries.length
-        ? highMeetingEntries.reduce((s, e) => s + e.emotionScale, 0) / highMeetingEntries.length
-        : null;
+      // No fabricated calendar meeting stats when no real calendar is synced
+      const highMeetingAvg = null;
+      const highMeetingCount = 0;
 
       // 2) Mood distribution
       const goodDays = valid.filter(e => e.emotionScale >= 4).length;
       const steadyDays = valid.filter(e => e.emotionScale === 3).length;
       const lowDays = valid.filter(e => e.emotionScale <= 2).length;
 
-      // 3) Fastest recovery speed (next-day mood rebound)
+      // 3) Fastest recovery speed (strictly adjacent calendar days only — skipped days stay null)
       const reboundMap = {};
       valid.forEach((e, idx) => {
         const next = valid[idx + 1];
         if (!next) return;
+        const gap = intel && e.dateISO && next.dateISO ? intel.diffCalendarDays(e.dateISO, next.dateISO) : 1;
+        if (gap !== 1) return;
         const delta = next.emotionScale - e.emotionScale;
         const recs = Array.isArray(e.recoveryTags)
           ? e.recoveryTags.filter(t => t !== NONE_RECOVERY_TAG && BOOSTER_SET.has(t))
@@ -2731,12 +2971,14 @@
       const subEl = document.getElementById('manual-modal-sub');
       const bodyEl = document.getElementById('manual-modal-body');
 
-      if (a.daysCount >= 15) {
-        titleEl.textContent = 'Personal Operating Manual · v1.0';
-        subEl.textContent = ko ? '15일간의 기록으로 완성된 나만의 에너지 리포트' : 'Your personal energy report from 15 days of logs';
+      if (a.uniqueDays >= 15) {
+        titleEl.textContent = ko ? '나만의 인사이트' : 'Your Personal Insights';
+        subEl.textContent = ko ? '15일간의 기록에서 발견한 나만의 흐름' : 'Self-understanding shaped by 15 days of check-ins';
       } else {
-        titleEl.textContent = ko ? '나도 몰랐던 나 자신 (진행 중)' : 'Personal Operating Manual (In Progress)';
-        subEl.textContent = ko ? `누적 ${a.daysCount}일 · Manual 해금까지 D-${Math.max(1, 15 - a.daysCount)}` : `${a.daysCount}d logged · D-${Math.max(1, 15 - a.daysCount)} to unlock`;
+        titleEl.textContent = ko ? '나만의 인사이트 (진행 중)' : 'Your Personal Insights (In Progress)';
+        subEl.textContent = ko
+          ? `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays}회 체크인 완료`
+          : `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays} check-ins completed`;
       }
 
       const blocks = [];
@@ -2914,19 +3156,51 @@
         showToast(state.forceNewPatternUnlock ? '새 패턴 해금 검증 카드를 강제로 표시합니다' : '새 패턴 강제 트리거 OFF');
       });
 
-      document.getElementById('welcome-birthdate').addEventListener('change', (e) => { if (e.target.value) { state.birthDate = e.target.value; saveState(); } });
-      document.getElementById('input-birthdate')?.addEventListener('change', (e) => {
-        if (e.target.value) {
-          state.birthDate = e.target.value;
-          saveState();
-          showToast(state.lang === 'ko' ? '생년월일 저장됨 · 첫 관찰부터 반영돼요' : 'Birthdate saved for your rhythm baseline');
-        }
-      });
-      document.getElementById('setting-birthdate').addEventListener('change', (e) => {
-        state.birthDate = e.target.value || '';
+      document.getElementById('welcome-birthdate')?.addEventListener('change', (e) => { if (e.target.value) { state.birthDate = e.target.value; state.useBirthdate = true; saveState(); } });
+      document.getElementById('btn-clear-setting-dob')?.addEventListener('click', () => {
+        state.birthDate = '';
+        state.useBirthdate = false;
         state.obsFeedback = null;
         saveState();
-        showToast(state.lang === 'ko' ? '생년월일이 저장됐어요' : 'Birthdate saved');
+        renderSettingsView();
+        showToast(state.lang === 'ko' ? '생년월일을 지웠어요 (기존 기록 유지)' : 'Birthdate cleared (past logs unchanged)');
+      });
+      document.getElementById('toggle-use-birthdate')?.addEventListener('change', (e) => {
+        const wantOn = Boolean(e.target.checked);
+        if (wantOn && !state.birthDate) {
+          e.target.checked = false;
+          showToast(state.lang === 'ko' ? '먼저 위에 생년월일을 입력해 주세요' : 'Enter your date of birth above first');
+          return;
+        }
+        state.useBirthdate = wantOn;
+        state.obsFeedback = null;
+        saveState();
+        showToast(
+          wantOn
+            ? (state.lang === 'ko' ? '생년월일 탐색 활용을 켰어요' : 'Birthdate exploration enabled')
+            : (state.lang === 'ko' ? '이후 계산에서 생년월일을 제외합니다 (기존 기록 유지)' : 'Paused for future observations (past logs unchanged)')
+        );
+      });
+      document.getElementById('btn-dob-continue')?.addEventListener('click', () => {
+        const dobVal = (document.getElementById('dob-intro-input')?.value || '').trim();
+        state.dobPromptSeen = true;
+        if (dobVal) {
+          state.birthDate = dobVal;
+          state.useBirthdate = true;
+          state.obsFeedback = null;
+        } else {
+          state.useBirthdate = false;
+        }
+        document.getElementById('modal-dob-intro')?.classList.add('hidden');
+        saveState();
+        renderHomeView();
+        if (dobVal) showToast(state.lang === 'ko' ? '저장됐어요 · 초기 관찰 탐색에 함께할게요' : 'Saved — thanks for sharing');
+      });
+      document.getElementById('btn-dob-later')?.addEventListener('click', () => {
+        state.dobPromptSeen = true;
+        state.useBirthdate = false;
+        document.getElementById('modal-dob-intro')?.classList.add('hidden');
+        saveState();
       });
       document.getElementById('btn-calendar-optin')?.addEventListener('click', () => {
         state.calendarBetaOptIn = !state.calendarBetaOptIn;
@@ -2956,8 +3230,22 @@
           ...state.selectedRecoveries.filter(t => t !== NONE_RECOVERY_TAG)
         ];
         const now = new Date();
+        const dateISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const intel = getIntelligence();
+        if (!preCheckinShadowEval && intel) {
+          capturePreCheckinShadowEval();
+        }
+        const shadowEval = preCheckinShadowEval ? {
+          ...preCheckinShadowEval,
+          submitted_at: now.toISOString(),
+          day_number: (preCheckinShadowEval.unique_days_before || 0) + 1,
+          actual_score: score,
+          observation: null
+        } : null;
+        preCheckinShadowEval = null;
+
         const entry = {
-          id: 'entry_' + Date.now(), dateISO: now.toISOString().slice(0, 10),
+          id: 'entry_' + Date.now(), dateISO,
           label: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
           emotionScale: score,
           drainTags: [...state.selectedDrains],
@@ -2965,6 +3253,7 @@
           actionTags: combinedTags,
           noRecoveryToday: state.selectedRecoveries.includes(NONE_RECOVERY_TAG),
           shortComment: note,
+          shadowEval,
           sleepHours: state.toughDaySim ? 5.4 : 6.8, meetings: state.toughDaySim ? 6 : 4
         };
         state.selectedTags = [];
@@ -2984,8 +3273,8 @@
           const doneMsg = score <= 2
             ? (state.lang === 'ko' ? '힘든 날 기록 저장됨 · 내일 회복 흐름도 같이 볼게요' : "Tough-day check-in saved · We'll track your rebound tomorrow")
             : (state.lang === 'ko' ? '체크인 저장 완료' : 'Check-in saved');
-          if (isFirebaseLive) saveEntryToFirestore(entry).then(() => switchView('home'));
-          else { saveState(); showToast(doneMsg); switchView('home'); }
+          if (isFirebaseLive) saveEntryToFirestore(entry).then(() => { switchView('home'); maybeShowDay1BirthdatePrompt(); });
+          else { saveState(); showToast(doneMsg); switchView('home'); maybeShowDay1BirthdatePrompt(); }
         }
       });
 
