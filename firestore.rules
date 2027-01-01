@@ -2,11 +2,23 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Lucida beta waitlist: create-only by an anonymous Firebase Auth session.
-    // - One document per anonymous UID (update/overwrite is denied).
-    // - No client read, list, update, or delete access.
-    // - Strict schema: email (lowercased, 5..254 chars), consent=true,
-    //   consentVersion='beta-invite-v1', createdAt=request.time.
+    // Verified, non-anonymous Firebase Auth user (Google Sign-In or verified Email/Password).
+    function isVerifiedNonAnon() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    // Approved beta tester listed under beta_testers/{lowercased_email} with enabled == true.
+    function isApprovedBetaTester() {
+      return isVerifiedNonAnon()
+        && exists(/databases/$(database)/documents/beta_testers/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/beta_testers/$(request.auth.token.email.lower())).data.enabled == true;
+    }
+
+    // 1. Lucida public early-access waitlist (index.html):
+    //    Create-only by anonymous Firebase Auth session, one doc per UID.
     match /waitlist/{uid} {
       allow create: if request.auth != null
         && request.auth.uid == uid
@@ -25,10 +37,65 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
-    // Default deny for all other paths.
-    // IMPORTANT: If deploying to a Firebase project shared with app.html,
-    // merge only the /waitlist/{uid} block above into your existing ruleset
-    // and audit any wildcard rules before publishing.
+    // 2. Invite-only beta tester allowlist (admin-managed via Firebase Console / CLI).
+    //    Signed-in verified users may only read their own email document; never list or write.
+    match /beta_testers/{email} {
+      allow get: if isVerifiedNonAnon()
+        && request.auth.token.email.lower() == email;
+      allow list, write: if false;
+    }
+
+    // 3. Beta app user profile, preferences, and pattern/feedback state (app.html).
+    match /User/{uid} {
+      allow read, create, update, delete: if isApprovedBetaTester()
+        && request.auth.uid == uid;
+    }
+
+    // 4. Beta app daily check-ins (app.html) — strictly scoped to owner UID.
+    match /Journal_entries/{docId} {
+      allow read, delete: if isApprovedBetaTester()
+        && (
+          resource.data.uid == request.auth.uid
+          || resource.data.user_ref == /databases/$(database)/documents/User/$(request.auth.uid)
+        );
+      allow create: if isApprovedBetaTester()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.user_ref == /databases/$(database)/documents/User/$(request.auth.uid)
+        && request.resource.data.emotion_scale is number
+        && request.resource.data.emotion_scale >= 1
+        && request.resource.data.emotion_scale <= 5;
+      allow update: if isApprovedBetaTester()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.user_ref == /databases/$(database)/documents/User/$(request.auth.uid)
+        && request.resource.data.emotion_scale is number
+        && request.resource.data.emotion_scale >= 1
+        && request.resource.data.emotion_scale <= 5;
+    }
+
+    // 5. Beta app structured event logs (app.html) — owner append-only (no updates).
+    match /{eventCol}/{docId} {
+      allow create: if eventCol in [
+          'daily_observation_feedback',
+          'pattern_verification',
+          'intervention_action',
+          'day15_master_feedback'
+        ]
+        && isApprovedBetaTester()
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.event_type == eventCol;
+      allow read, delete: if eventCol in [
+          'daily_observation_feedback',
+          'pattern_verification',
+          'intervention_action',
+          'day15_master_feedback'
+        ]
+        && isApprovedBetaTester()
+        && resource.data.user_id == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Default deny all other paths.
     match /{document=**} {
       allow read, write: if false;
     }
