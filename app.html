@@ -271,7 +271,10 @@
               <p data-i18n="input_kicker" class="text-xs text-teal-400 font-medium">10초 컨디션 체크인</p>
               <h2 data-i18n="input_title" class="text-xl lg:text-2xl font-bold text-white mt-0.5">지금 에너지와 기분은 어땠나요?</h2>
             </div>
-            <span id="input-date-badge" class="text-xs text-slate-400 bg-slate-800/80 px-3 py-1 rounded-full border border-slate-700/60">Today</span>
+            <div class="flex items-center gap-2">
+              <button id="btn-input-signin" type="button" class="hidden text-xs font-semibold text-teal-300 bg-teal-400/15 hover:bg-teal-400/25 px-3 py-1 rounded-full border border-teal-400/35 transition">Sign in</button>
+              <span id="input-date-badge" class="text-xs text-slate-400 bg-slate-800/80 px-3 py-1 rounded-full border border-slate-700/60">Today</span>
+            </div>
           </div>
 
           <div class="glass-card rounded-2xl p-5 mb-4">
@@ -643,10 +646,13 @@
 
       <!-- MODAL: Auth -->
       <div id="modal-auth" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-4">
-        <div class="glass-card w-full max-w-sm rounded-3xl p-6 border-teal-400/30 fade-in">
+        <div class="glass-card w-full max-w-sm rounded-3xl p-6 border-teal-400/30 fade-in relative">
+          <button id="btn-close-auth" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800/70 transition" aria-label="Close sign in modal">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
           <p id="auth-modal-kicker" class="text-xs text-teal-400 font-semibold mb-1">Invite-Only Beta Access</p>
-          <h3 id="auth-modal-title" class="text-lg font-bold text-white mb-2">Sign in to Lucida Beta</h3>
-          <p id="auth-modal-desc" class="text-xs text-slate-400 mb-4 leading-relaxed">Sign in with your invited beta email so Lucida keeps your entries, preferences, and verified patterns synced privately.</p>
+          <h3 id="auth-modal-title" class="text-lg font-bold text-white mb-2">Save your first check-in</h3>
+          <p id="auth-modal-desc" class="text-xs text-slate-400 mb-4 leading-relaxed">Sign in with your early-access email so Lucida keeps your entries, preferences, and verified patterns synced privately.</p>
           <div id="auth-error" class="hidden mb-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200 leading-relaxed"></div>
           <button id="btn-auth-resend" type="button" class="hidden w-full py-2 mb-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/35 text-xs font-semibold transition">인증 이메일 다시 보내기 / Resend verification</button>
           <button id="btn-auth-google" type="button" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-semibold text-sm transition mb-3">Continue with Google</button>
@@ -726,6 +732,26 @@
     const STORAGE_KEY = 'lucida_mvp_state_v3';
     const EVENT_LOG_KEY = 'lucida_event_logs_v1';
     const ANON_UID_KEY = 'lucida_anon_uid_v1';
+    const PENDING_ENTRY_KEY = 'lucida_pending_guest_entry_v1';
+
+    function setPendingGuestEntry(entry) {
+      pendingGuestEntry = entry;
+      try {
+        if (entry) sessionStorage.setItem(PENDING_ENTRY_KEY, JSON.stringify(entry));
+        else sessionStorage.removeItem(PENDING_ENTRY_KEY);
+      } catch (_) {}
+    }
+    function getPendingGuestEntry() {
+      if (pendingGuestEntry) return pendingGuestEntry;
+      try {
+        const raw = sessionStorage.getItem(PENDING_ENTRY_KEY);
+        if (raw) {
+          pendingGuestEntry = JSON.parse(raw);
+          return pendingGuestEntry;
+        }
+      } catch (_) {}
+      return null;
+    }
 
     let fbAuth = null, fbDb = null, fbUser = null, isFirebaseLive = false, isBetaApproved = false, pendingGuestEntry = null;
     let profileSyncTimer = null, isHydratingFromCloud = false;
@@ -1412,8 +1438,9 @@
             state.rejectedPatterns = [];
             state.obsFeedback = null;
             updateCloudUI();
-            switchView('welcome');
-            document.getElementById('modal-auth').classList.remove('hidden');
+            if (state.currentView !== 'welcome' && state.currentView !== 'input') {
+              switchView('input');
+            }
             return;
           }
 
@@ -1456,9 +1483,10 @@
           updateCloudUI();
 
           await loadUserProfileFromFirestore();
-          if (pendingGuestEntry) {
-            await saveEntryToFirestore(pendingGuestEntry);
-            pendingGuestEntry = null;
+          const queuedEntry = getPendingGuestEntry();
+          if (queuedEntry) {
+            await saveEntryToFirestore(queuedEntry);
+            setPendingGuestEntry(null);
           }
           await loadEntriesFromFirestore();
           applyLanguage();
@@ -1499,6 +1527,10 @@
         desc.textContent = isBetaApproved
           ? 'Your profile, check-ins, patterns, and feedback are synced privately to your Firebase account.'
           : 'Invite-only beta access. Sign in with an approved beta tester account.';
+      }
+      const inputSignInBtn = document.getElementById('btn-input-signin');
+      if (inputSignInBtn) {
+        inputSignInBtn.classList.toggle('hidden', !isFirebaseLive || isBetaApproved);
       }
       if (fbUser && !fbUser.isAnonymous) {
         document.getElementById('fb-user-email').textContent = fbUser.email || 'Signed in';
@@ -1656,6 +1688,12 @@
     }
 
     function switchView(viewName) {
+      if (isFirebaseLive && !isBetaApproved && viewName !== 'input' && viewName !== 'welcome') {
+        document.getElementById('auth-modal-kicker').textContent = 'Invite-Only Beta Access';
+        document.getElementById('auth-modal-title').textContent = state.lang === 'ko' ? '베타 계정으로 로그인하세요' : 'Sign in to Lucida Beta';
+        document.getElementById('modal-auth').classList.remove('hidden');
+        return;
+      }
       state.currentView = viewName;
       ['welcome', 'input', 'home', 'insight', 'settings'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== viewName);
@@ -2699,8 +2737,11 @@
         document.getElementById('short-comment').value = '';
         state.obsFeedback = null;
         if (!state.isLoggedIn) {
-          if (isFirebaseLive) pendingGuestEntry = entry;
-          else { state.entries.push(entry); saveState(); }
+          if (isFirebaseLive) {
+            setPendingGuestEntry(entry);
+            document.getElementById('auth-modal-kicker').textContent = state.lang === 'ko' ? '첫 체크인 준비 완료' : 'First check-in ready';
+            document.getElementById('auth-modal-title').textContent = state.lang === 'ko' ? '내 패턴을 안전하게 저장하세요' : 'Save your first check-in';
+          } else { state.entries.push(entry); saveState(); }
           document.getElementById('modal-auth').classList.remove('hidden');
         } else {
           state.entries.push(entry);
@@ -2783,6 +2824,9 @@
           return;
         }
         try {
+          if (fbAuth.currentUser && !fbAuth.currentUser.emailVerified) {
+            await fbAuth.signOut();
+          }
           await fbAuth.signInWithEmailAndPassword(email, pass);
         } catch (e) {
           setAuthError(mapAuthErrorMessage(e), false);
@@ -2796,6 +2840,17 @@
         } catch (e) {
           setAuthError(mapAuthErrorMessage(e), true);
         }
+      });
+      document.getElementById('btn-input-signin')?.addEventListener('click', () => {
+        document.getElementById('auth-modal-kicker').textContent = 'Invite-Only Beta Access';
+        document.getElementById('auth-modal-title').textContent = state.lang === 'ko' ? '베타 계정으로 로그인하세요' : 'Sign in to Lucida Beta';
+        document.getElementById('modal-auth').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-auth')?.addEventListener('click', () => {
+        document.getElementById('modal-auth').classList.add('hidden');
+      });
+      document.getElementById('modal-auth')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modal-auth') document.getElementById('modal-auth').classList.add('hidden');
       });
       document.getElementById('btn-sign-out').addEventListener('click', async () => { if (isFirebaseLive && fbAuth) await fbAuth.signOut(); });
 
@@ -2836,7 +2891,7 @@
       switchView('home');
     } else {
       state.entries = [];
-      switchView('welcome');
+      switchView('input');
     }
   </script>
 
