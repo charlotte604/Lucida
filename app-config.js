@@ -1,8 +1,8 @@
-/* Beta App Firebase settings: intentionally OFF until founder review & approval.
-   Contains ONLY public Firebase Spark web-app settings and public reCAPTCHA v3 site key;
+/* Invite-only Beta App Firebase settings (`lucida-a1beb`).
+   Contains ONLY public Firebase web-app settings and public reCAPTCHA v3 site key;
    never Admin SDK or service-account secrets. */
 window.LUCIDA_APP_CONFIG = Object.freeze({
-  enabled: false,
+  enabled: true,
   betaOnly: true,
   firebase: Object.freeze({
     apiKey: "AIzaSyBtNedDP8IJBo0lMghkTJ1u9eRnEr4Vd3k",

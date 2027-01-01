@@ -1,6 +1,6 @@
 # Lucida Beta App (`app.html`) — Firebase Backbone & Invite-Only Setup
 
-> **Current Status:** Ready in branch `feat/app-firebase-backbone` with `app-config.js` set to `enabled: false` until founder approval.
+> **Current Status:** Live invite-only beta on `lucida-a1beb` (`app-config.js` `enabled: true`, `betaOnly: true`). Only verified emails listed in `beta_testers/{lowercased_email}` with `enabled: true` can access `app.html` data.
 
 ## Firestore Data Backbone Schema (`lucida-a1beb`)
 
