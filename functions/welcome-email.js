@@ -17,19 +17,23 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
   }
 
   const subject = "Welcome to Lucida (a quick note from Charlotte)";
-  const preheader = "Your early access to Lucida Beta is ready — start exploring your patterns.";
+  const preheader = "Your early access is ready. Sign in with this email address to begin your 15-Day Discovery.";
 
   const text = [
     "Hi there,",
     "",
     "We spend so much of our lives trying to become better versions of ourselves. There's no shortage of advice on how to live better, but figuring out what truly works for you is a different story.",
     "",
-    "I believe living better starts with knowing yourself better. That's why we're building Lucida — to help you understand your own patterns and find what works for you, beyond the guesswork.",
+    "I believe living better starts with knowing yourself better.",
+    "That's why we're building Lucida — to help you understand your own patterns and find what works for you, beyond the guesswork.",
     "",
-    "I'm so glad you're here. Your early access to Lucida Beta is ready — sign in with this email address to begin your 15-Day Discovery:",
-    APP_URL,
+    "I'm so glad you're here. Your early access is ready.",
+    "Sign in with this email address to begin your 15-Day Discovery.",
     "",
-    "In the meantime, I'd love to know: what's one thing you wish you understood better about yourself? Simply reply to this email — I read every note.",
+    `Start Your Journey with Lucida -> ${APP_URL}`,
+    "",
+    "One quick question before you begin:",
+    "What's one thing you wish you understood better about yourself?",
     "",
     "Warmly,",
     "Charlotte",
@@ -95,11 +99,13 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
               </p>
 
               <p style="margin:0 0 22px 0;">
-                <strong style="color:#0f172a;font-weight:600;">I believe living better starts with knowing yourself better.</strong> That&rsquo;s why we&rsquo;re building Lucida &mdash; to help you understand your own patterns and find what works for you, beyond the guesswork.
+                <strong style="color:#0f172a;font-weight:600;">I believe living better starts with knowing yourself better.</strong><br />
+                That&rsquo;s why we&rsquo;re building Lucida &mdash; to help you understand your own patterns and find what works for you, beyond the guesswork.
               </p>
 
               <p style="margin:0 0 24px 0;">
-                I&rsquo;m so glad you&rsquo;re here. Your early access to Lucida Beta is ready &mdash; sign in with this email address to begin your 15-Day Discovery.
+                I&rsquo;m so glad you&rsquo;re here. Your early access is ready.<br />
+                Sign in with this email address to begin your 15-Day Discovery.
               </p>
 
               <!-- Direct Beta Web App CTA -->
@@ -107,7 +113,7 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
                 <tr>
                   <td style="border-radius:10px;background:linear-gradient(135deg,#2dd4bf 0%,#14b8a6 100%);">
                     <a href="${APP_URL}" style="display:inline-block;padding:13px 24px;font-size:14px;font-weight:700;color:#0b1019;text-decoration:none;letter-spacing:-0.01em;">
-                      Open Lucida Beta &rarr;
+                      Start Your Journey with Lucida &rarr;
                     </a>
                   </td>
                 </tr>
@@ -117,7 +123,7 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 28px 0;">
                 <tr>
                   <td style="border-left:3px solid #2dd4bf;padding:4px 0 4px 16px;font-size:14.5px;line-height:1.7;color:#334155;">
-                    In the meantime, I&rsquo;d love to know:<br />
+                    One quick question before you begin:<br />
                     <strong style="color:#0f172a;">What&rsquo;s one thing you wish you understood better about yourself?</strong>
                   </td>
                 </tr>
