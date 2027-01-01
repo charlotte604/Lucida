@@ -371,7 +371,11 @@
             <h2 data-i18n="home_title" class="text-xl lg:text-2xl font-bold text-white">나의 현황</h2>
           </div>
           <div class="flex items-center gap-2">
-            <span id="home-stage-badge" class="text-[11px] font-semibold px-3 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/35">개인 데이터 기반</span>
+            <span id="home-stage-badge" class="text-[11px] font-semibold px-3 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/35">Personal Data</span>
+            <button id="btn-home-logout" type="button" class="hidden inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition" aria-label="Log out">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span data-i18n="logout_btn" class="hidden sm:inline">Log out</span>
+            </button>
             <button id="btn-rescue-now" type="button" class="lg:hidden flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 transition">
               <i data-lucide="zap" class="w-3.5 h-3.5"></i>
             </button>
@@ -546,9 +550,16 @@
       <!-- VIEW 5: SETTINGS -->
       <section id="view-settings" class="hidden flex-1 flex flex-col p-5 lg:p-8 pb-24 lg:pb-8 overflow-y-auto fade-in">
         <div class="max-w-2xl mx-auto w-full">
-          <div class="mb-6 pt-1">
-            <h2 data-i18n="set_title" class="text-xl lg:text-2xl font-bold text-white mb-1.5">설정</h2>
-            <p data-i18n="set_sub" class="text-xs text-slate-400 leading-relaxed">나에게 맞는 알림과 기본 정보를 가볍게 관리하세요.</p>
+          <div class="flex items-start justify-between gap-3 mb-6 pt-1">
+            <div class="min-w-0">
+              <h2 data-i18n="set_title" class="text-xl lg:text-2xl font-bold text-white mb-1.5">Settings</h2>
+              <p data-i18n="set_sub" class="text-xs text-slate-400 leading-relaxed">Manage your notifications and basic preferences.</p>
+              <p id="settings-account-email" class="hidden text-[11px] text-teal-300/90 mt-1.5 truncate"></p>
+            </div>
+            <button id="btn-top-logout" type="button" class="hidden shrink-0 inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span data-i18n="logout_btn">Log out</span>
+            </button>
           </div>
 
           <!-- Language -->
@@ -840,7 +851,7 @@
         set_dob_title: 'User 생년월일', set_dob_sub: 'Lucida가 당신에 대해 알아가기 위한 정보예요',
         set_data_head: '데이터 관리', set_lang_title: '언어 · Language', set_lang_sub: '한국어와 영어를 언제든 전환할 수 있어요', set_reset_btn: '내 기록 초기화',
         nav_input: '기록', nav_home: '홈', nav_insight: '인사이트', nav_setting: '설정',
-        rescue_title: '지금 에너지를 가장 빨리 회복하는 방법', close_btn: '닫기'
+        rescue_title: '지금 에너지를 가장 빨리 회복하는 방법', close_btn: '닫기', logout_btn: '로그아웃'
       },
       en: {
         top_welcome: 'Welcome', side_engine: 'Progress',
@@ -873,7 +884,7 @@
         set_dob_title: 'Your Birthdate', set_dob_sub: 'Helps Lucida get to know you better. (Optional)',
         set_data_head: 'Data Management', set_lang_title: 'Language', set_lang_sub: 'Switch between Korean and English anytime.', set_reset_btn: 'Reset My Data',
         nav_input: 'Input', nav_home: 'Home', nav_insight: 'Insight', nav_setting: 'Setting',
-        rescue_title: 'Your fastest proven reset right now', close_btn: 'Close'
+        rescue_title: 'Your fastest proven reset right now', close_btn: 'Close', logout_btn: 'Log out'
       }
     };
 
@@ -1638,9 +1649,13 @@
         label.textContent = 'Lucida · Local Demo';
         badge.textContent = 'Local Demo';
         authCtrl.classList.add('hidden');
+        document.getElementById('btn-top-logout')?.classList.add('hidden');
+        document.getElementById('btn-home-logout')?.classList.add('hidden');
+        document.getElementById('settings-account-email')?.classList.add('hidden');
         return;
       }
-      if (card) card.classList.remove('hidden');
+      const devMode = new URLSearchParams(window.location.search).get('dev') === '1';
+      if (card) card.classList.toggle('hidden', !devMode);
       dot.className = isBetaApproved
         ? 'inline-block w-2 h-2 rounded-full bg-emerald-400'
         : 'inline-block w-2 h-2 rounded-full bg-amber-400';
@@ -1658,11 +1673,24 @@
       if (inputSignInBtn) {
         inputSignInBtn.classList.toggle('hidden', !isFirebaseLive || isBetaApproved);
       }
-      if (fbUser && !fbUser.isAnonymous) {
+      const signedInReal = Boolean(fbUser && !fbUser.isAnonymous);
+      const topLogoutBtn = document.getElementById('btn-top-logout');
+      const homeLogoutBtn = document.getElementById('btn-home-logout');
+      const settingsEmailEl = document.getElementById('settings-account-email');
+      if (signedInReal) {
         document.getElementById('fb-user-email').textContent = fbUser.email || 'Signed in';
         authCtrl.classList.remove('hidden');
+        topLogoutBtn?.classList.remove('hidden');
+        homeLogoutBtn?.classList.remove('hidden');
+        if (settingsEmailEl) {
+          settingsEmailEl.textContent = fbUser.email || '';
+          settingsEmailEl.classList.toggle('hidden', !fbUser.email);
+        }
       } else {
         authCtrl.classList.add('hidden');
+        topLogoutBtn?.classList.add('hidden');
+        homeLogoutBtn?.classList.add('hidden');
+        settingsEmailEl?.classList.add('hidden');
       }
     }
 
@@ -3058,7 +3086,10 @@
       document.getElementById('modal-auth')?.addEventListener('click', (e) => {
         if (e.target.id === 'modal-auth') document.getElementById('modal-auth').classList.add('hidden');
       });
-      document.getElementById('btn-sign-out').addEventListener('click', async () => { if (isFirebaseLive && fbAuth) await fbAuth.signOut(); });
+      const handleSignOut = async () => { if (isFirebaseLive && fbAuth) await fbAuth.signOut(); };
+      document.getElementById('btn-sign-out')?.addEventListener('click', handleSignOut);
+      document.getElementById('btn-top-logout')?.addEventListener('click', handleSignOut);
+      document.getElementById('btn-home-logout')?.addEventListener('click', handleSignOut);
 
       document.getElementById('btn-copy-logs').addEventListener('click', () => fallbackCopy(JSON.stringify(readEventLogs(), null, 2)));
       document.getElementById('btn-clear-logs').addEventListener('click', () => { try { localStorage.removeItem(EVENT_LOG_KEY); } catch (e) {} renderQALogs(); showToast('QA 로그가 초기화됐어요'); });
