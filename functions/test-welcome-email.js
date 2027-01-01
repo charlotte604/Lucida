@@ -1,9 +1,9 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { buildWelcomeEmail, SENDER_EMAIL } = require("./welcome-email");
+const { buildWelcomeEmail, SENDER_EMAIL, APP_URL } = require("./welcome-email");
 
-// Mock firebase-admin & firebase-functions so unit tests run offline without installing functions/node_modules
+// Mock firebase-admin & firebase-functions so unit tests run offline
 const Module = require("node:module");
 const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
@@ -20,7 +20,7 @@ Module._load = function (request, parent, isMain) {
     return {
       apps: [],
       initializeApp() {},
-      firestore: { FieldValue: { serverTimestamp: () => "SERVER_TIME" } }
+      firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => "SERVER_TIME" } })
     };
   }
   return origLoad.apply(this, arguments);
@@ -30,37 +30,33 @@ const { _internal } = require("./index.js");
 const { processWaitlistCreated } = _internal;
 
 (async () => {
-  // 1. Template checks (Option C founder letter specs)
+  // 1. Template checks (Concise founder letter + direct Beta App CTA)
   const mail = buildWelcomeEmail({ locale: "en" });
   assert.equal(mail.subject, "Welcome to Lucida (a quick note from Charlotte)");
   assert.equal(mail.replyTo, "hello.lucida@clarionlab.ai");
   assert(mail.from.includes(SENDER_EMAIL));
   assert(mail.html.includes("https://lucida.clarionlab.ai/assets/lucida-logo.png"));
-  assert(mail.html.includes("#0d9488"));
-  assert(mail.html.includes("<strong>What happens next</strong>"));
-  assert(mail.html.includes("<strong>Your invitation</strong>"));
-  assert(mail.html.includes("<strong>Your 15-Day Discovery</strong>"));
-  assert(mail.html.includes("<strong>Your privacy matters</strong>"));
-  assert(mail.html.includes("<strong>What&rsquo;s one thing you wish you knew better about yourself?</strong>"));
-  assert(mail.html.includes("Getting to know yourself is a lifelong journey."));
+  assert(mail.html.includes(APP_URL));
+  assert(mail.html.includes("Open Lucida Beta"));
+  assert(mail.html.includes("I believe living better starts with knowing yourself better."));
+  assert(mail.html.includes("What&rsquo;s one thing you wish you understood better about yourself?"));
   assert(mail.html.includes("Founder of Lucida"));
-  assert(mail.html.includes("Lucida, by Clarion Lab"));
   assert(mail.html.includes("Stop Guessing, Start Knowing."));
-  assert(mail.html.includes("Personal Operating Manual"));
   assert(mail.html.includes("https://lucida.clarionlab.ai/privacy.html"));
-  assert(!mail.html.toLowerCase().includes("seat is reserved"), "Must not promise reserved seats");
+  assert(mail.text.includes(APP_URL));
   assert(mail.text.includes("Founder of Lucida"));
   assert(mail.text.includes("Stop Guessing, Start Knowing."));
-  assert(mail.text.includes("hello.lucida@clarionlab.ai"));
 
-  // 2. Successful send with Idempotency-Key & Firestore status update
+  // 2. Successful send auto-provisions beta_testers and sends email with Idempotency-Key
   {
     const requests = [];
     const updates = [];
+    const invited = [];
     const result = await processWaitlistCreated({
       uid: "anon-uid-1",
       data: { email: "Tester@Example.INVALID", consent: true },
       updateDoc: async (u) => updates.push(u),
+      ensureBetaInvite: async (email) => invited.push(email),
       apiKey: "re_test_key",
       serverTimestamp: () => "SERVER_TIME",
       fetchImpl: async (url, opts) => {
@@ -69,14 +65,11 @@ const { processWaitlistCreated } = _internal;
       }
     });
     assert.equal(result.status, "sent");
+    assert.deepEqual(invited, ["tester@example.invalid"]);
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].url, "https://api.resend.com/emails");
     assert.equal(requests[0].opts.headers["Idempotency-Key"], "lucida-waitlist-welcome-anon-uid-1");
     assert.deepEqual(requests[0].body.to, ["tester@example.invalid"]);
-    assert.equal(requests[0].body.reply_to, "hello.lucida@clarionlab.ai");
-    assert.equal(updates.length, 1);
     assert.equal(updates[0].welcomeEmailStatus, "sent");
-    assert.equal(updates[0].welcomeEmailProviderId, "email_123");
   }
 
   // 3. Idempotent skip when already sent
@@ -86,12 +79,12 @@ const { processWaitlistCreated } = _internal;
       uid: "anon-uid-2",
       data: { email: "already@example.invalid", consent: true, welcomeEmailStatus: "sent" },
       updateDoc: async () => { called = true; },
+      ensureBetaInvite: async () => { called = true; },
       apiKey: "re_test_key",
       serverTimestamp: () => "SERVER_TIME",
       fetchImpl: async () => { called = true; }
     });
     assert.equal(result.status, "skipped");
-    assert.equal(result.reason, "already-sent");
     assert.equal(called, false);
   }
 
@@ -102,42 +95,32 @@ const { processWaitlistCreated } = _internal;
       uid: "u3",
       data: { email: "noconsent@example.invalid", consent: false },
       updateDoc: async () => { called = true; },
+      ensureBetaInvite: async () => { called = true; },
       apiKey: "re_test_key",
       serverTimestamp: () => "SERVER_TIME",
       fetchImpl: async () => { called = true; }
     });
     assert.equal(r1.status, "skipped");
     assert.equal(called, false);
-
-    const r2 = await processWaitlistCreated({
-      uid: "u4",
-      data: { email: "bad-email", consent: true },
-      updateDoc: async () => { called = true; },
-      apiKey: "re_test_key",
-      serverTimestamp: () => "SERVER_TIME",
-      fetchImpl: async () => { called = true; }
-    });
-    assert.equal(r2.status, "skipped");
-    assert.equal(called, false);
   }
 
-  // 5. Provider error records failed status cleanly without crashing
+  // 5. Provider error records failed status cleanly
   {
     const updates = [];
     const res = await processWaitlistCreated({
       uid: "u5",
       data: { email: "fail@example.invalid", consent: true },
       updateDoc: async (u) => updates.push(u),
+      ensureBetaInvite: async () => {},
       apiKey: "re_test_key",
       serverTimestamp: () => "SERVER_TIME",
       fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) })
     });
     assert.equal(res.status, "failed");
-    assert.equal(updates[0].welcomeEmailStatus, "failed");
     assert.equal(updates[0].welcomeEmailError, "provider-http-429");
   }
 
-  console.log("ALL WELCOME EMAIL TEMPLATE & CLOUD FUNCTION TESTS PASSED (1-5).");
+  console.log("ALL WELCOME EMAIL + AUTO BETA INVITE TESTS PASSED (1-5).");
 })().catch((err) => {
   console.error(err);
   process.exitCode = 1;

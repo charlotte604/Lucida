@@ -16,7 +16,15 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * Pure handler separated for deterministic unit testing without live sends.
  */
-async function processWaitlistCreated({ uid, data, updateDoc, apiKey, fetchImpl = fetch, serverTimestamp }) {
+async function processWaitlistCreated({
+  uid,
+  data,
+  updateDoc,
+  ensureBetaInvite,
+  apiKey,
+  fetchImpl = fetch,
+  serverTimestamp
+}) {
   if (!data || data.consent !== true) {
     logger.warn("Skipping welcome email: missing affirmative consent.", { uid });
     return { status: "skipped", reason: "no-consent" };
@@ -41,6 +49,11 @@ async function processWaitlistCreated({ uid, data, updateDoc, apiKey, fetchImpl 
       welcomeEmailAttemptedAt: serverTimestamp()
     });
     return { status: "failed", reason: "missing-api-key" };
+  }
+
+  // Provision beta_testers/{email} only if not already present (preserves manual revocations).
+  if (typeof ensureBetaInvite === "function") {
+    await ensureBetaInvite(email);
   }
 
   const locale = typeof data.locale === "string" ? data.locale : "en";
@@ -98,12 +111,27 @@ exports.sendWaitlistWelcomeEmail = onDocumentCreated(
     const snap = event.data;
     if (!snap) return;
 
+    const db = admin.firestore();
+    const serverTimestamp = () => admin.firestore.FieldValue.serverTimestamp();
+
     await processWaitlistCreated({
       uid: event.params.uid,
       data: snap.data(),
       updateDoc: (fields) => snap.ref.set(fields, { merge: true }),
+      ensureBetaInvite: async (email) => {
+        const ref = db.collection("beta_testers").doc(email);
+        const existing = await ref.get();
+        if (!existing.exists) {
+          await ref.set({
+            enabled: true,
+            cohort: "early-access-v1",
+            source: "waitlist-auto",
+            invitedAt: serverTimestamp()
+          });
+        }
+      },
       apiKey: RESEND_API_KEY.value(),
-      serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp()
+      serverTimestamp
     });
   }
 );
