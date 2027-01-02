@@ -22,6 +22,7 @@ function encodeEmailHint(email) {
  */
 async function processWaitlistCreated({
   uid,
+  eventId,
   data,
   updateDoc,
   ensureBetaInvite,
@@ -82,12 +83,14 @@ async function processWaitlistCreated({
   const locale = typeof data.locale === "string" ? data.locale : "en";
   const template = buildWelcomeEmail({ locale, appUrl });
 
+  const idempotencyScope = typeof eventId === "string" && eventId.trim() ? eventId.trim() : uid;
+
   const response = await fetchImpl("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey.trim()}`,
       "Content-Type": "application/json",
-      "Idempotency-Key": `lucida-waitlist-welcome-${uid}`
+      "Idempotency-Key": `lucida-waitlist-welcome-${idempotencyScope}`
     },
     body: JSON.stringify({
       from: template.from,
@@ -140,6 +143,7 @@ exports.sendWaitlistWelcomeEmail = onDocumentCreated(
 
     await processWaitlistCreated({
       uid: event.params.uid,
+      eventId: event.id,
       data: snap.data(),
       updateDoc: (fields) => snap.ref.set(fields, { merge: true }),
       ensureBetaInvite: async (email) => {

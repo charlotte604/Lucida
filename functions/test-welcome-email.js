@@ -58,6 +58,7 @@ const { processWaitlistCreated, encodeEmailHint } = _internal;
     const fakeMagicUrl = `https://lucida-a1beb.firebaseapp.com/__/auth/action?mode=signIn&oobCode=abc123&continueUrl=${encodeURIComponent(APP_URL + "?magic=1&m=" + encodeEmailHint("tester@example.invalid"))}`;
     const result = await processWaitlistCreated({
       uid: "anon-uid-1",
+      eventId: "evt-create-1",
       data: { email: "Tester@Example.INVALID", consent: true },
       updateDoc: async (u) => updates.push(u),
       ensureBetaInvite: async (email) => invited.push(email),
@@ -77,7 +78,7 @@ const { processWaitlistCreated, encodeEmailHint } = _internal;
     assert.deepEqual(invited, ["tester@example.invalid"]);
     assert.deepEqual(magicCalls, ["tester@example.invalid"]);
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].opts.headers["Idempotency-Key"], "lucida-waitlist-welcome-anon-uid-1");
+    assert.equal(requests[0].opts.headers["Idempotency-Key"], "lucida-waitlist-welcome-evt-create-1");
     assert.deepEqual(requests[0].body.to, ["tester@example.invalid"]);
     assert(requests[0].body.html.includes(fakeMagicUrl), "HTML CTA must use generated magic link");
     assert(requests[0].body.text.includes(fakeMagicUrl), "Text CTA must use generated magic link");
