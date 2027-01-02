@@ -4,7 +4,7 @@ const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
-const { buildWelcomeEmail } = require("./welcome-email");
+const { buildWelcomeEmail, APP_URL } = require("./welcome-email");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -12,6 +12,10 @@ if (!admin.apps.length) {
 
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function encodeEmailHint(email) {
+  return Buffer.from(String(email || "").trim().toLowerCase(), "utf8").toString("base64url");
+}
 
 /**
  * Pure handler separated for deterministic unit testing without live sends.
@@ -21,6 +25,7 @@ async function processWaitlistCreated({
   data,
   updateDoc,
   ensureBetaInvite,
+  generateMagicLink,
   apiKey,
   fetchImpl = fetch,
   serverTimestamp
@@ -56,8 +61,26 @@ async function processWaitlistCreated({
     await ensureBetaInvite(email);
   }
 
+  let appUrl = APP_URL;
+  let magicLinkGenerated = false;
+  if (typeof generateMagicLink === "function") {
+    try {
+      const generated = await generateMagicLink(email);
+      if (typeof generated === "string" && /^https:\/\//i.test(generated.trim())) {
+        appUrl = generated.trim();
+        magicLinkGenerated = true;
+      }
+    } catch (err) {
+      // Never log email PII; fall back cleanly to standard APP_URL if link generation fails.
+      logger.warn("Could not generate passwordless magic link; falling back to APP_URL.", {
+        uid,
+        code: (err && err.code) || "unknown"
+      });
+    }
+  }
+
   const locale = typeof data.locale === "string" ? data.locale : "en";
-  const template = buildWelcomeEmail({ locale });
+  const template = buildWelcomeEmail({ locale, appUrl });
 
   const response = await fetchImpl("https://api.resend.com/emails", {
     method: "POST",
@@ -91,11 +114,12 @@ async function processWaitlistCreated({
   await updateDoc({
     welcomeEmailStatus: "sent",
     welcomeEmailSentAt: serverTimestamp(),
-    welcomeEmailProviderId: typeof payload.id === "string" ? payload.id : null
+    welcomeEmailProviderId: typeof payload.id === "string" ? payload.id : null,
+    welcomeEmailMagicLink: magicLinkGenerated
   });
 
-  logger.info("Welcome email sent.", { uid, providerId: payload.id || null });
-  return { status: "sent", providerId: payload.id || null };
+  logger.info("Welcome email sent.", { uid, providerId: payload.id || null, magicLink: magicLinkGenerated });
+  return { status: "sent", providerId: payload.id || null, magicLink: magicLinkGenerated };
 }
 
 exports.sendWaitlistWelcomeEmail = onDocumentCreated(
@@ -130,10 +154,17 @@ exports.sendWaitlistWelcomeEmail = onDocumentCreated(
           });
         }
       },
+      generateMagicLink: async (email) => {
+        const continueUrl = `${APP_URL}?magic=1&m=${encodeEmailHint(email)}`;
+        return admin.auth().generateSignInWithEmailLink(email, {
+          url: continueUrl,
+          handleCodeInApp: true
+        });
+      },
       apiKey: RESEND_API_KEY.value(),
       serverTimestamp
     });
   }
 );
 
-exports._internal = { processWaitlistCreated };
+exports._internal = { processWaitlistCreated, encodeEmailHint };

@@ -11,13 +11,28 @@ const LOGO_URL = "https://lucida.clarionlab.ai/assets/lucida-logo-light.png";
  * Build the Lucida Early Access founder welcome letter with direct Beta App link.
  * Structured by locale so a Korean ("ko") variant can be added cleanly later.
  */
-function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
+function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL, appUrl = APP_URL } = {}) {
   if (locale !== "en") {
     locale = "en";
   }
 
+  const ctaUrl = typeof appUrl === "string" && /^https:\/\//i.test(appUrl.trim())
+    ? appUrl.trim()
+    : APP_URL;
+  const isMagic = ctaUrl !== APP_URL;
+
   const subject = "Welcome to Lucida (a quick note from Charlotte)";
-  const preheader = "Your early access is ready. Sign in with this email address to begin your 15-Day Discovery.";
+  const preheader = isMagic
+    ? "Your early access is ready. Click below to begin your 15-Day Discovery — no password needed."
+    : "Your early access is ready. Sign in with this email address to begin your 15-Day Discovery.";
+
+  const entryLineText = isMagic
+    ? "Click below to begin your 15-Day Discovery — you'll be signed in automatically."
+    : "Sign in with this email address to begin your 15-Day Discovery.";
+
+  const entryLineHtml = isMagic
+    ? "Click below to begin your 15-Day Discovery &mdash; you&rsquo;ll be signed in automatically."
+    : "Sign in with this email address to begin your 15-Day Discovery.";
 
   const text = [
     "Hi there,",
@@ -28,9 +43,9 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
     "That's why we're building Lucida — to help you understand your own patterns and find what works for you, beyond the guesswork.",
     "",
     "I'm so glad you're here. Your early access is ready.",
-    "Sign in with this email address to begin your 15-Day Discovery.",
+    entryLineText,
     "",
-    `Start Your Journey with Lucida -> ${APP_URL}`,
+    `Start Your Journey with Lucida -> ${ctaUrl}`,
     "",
     "One quick question before you begin:",
     "What's one thing you wish you understood better about yourself?",
@@ -103,14 +118,14 @@ function buildWelcomeEmail({ locale = "en", logoUrl = LOGO_URL } = {}) {
 
               <p style="margin:0 0 24px 0;">
                 I&rsquo;m so glad you&rsquo;re here. Your early access is ready.<br />
-                Sign in with this email address to begin your 15-Day Discovery.
+                ${entryLineHtml}
               </p>
 
               <!-- Direct Beta Web App CTA -->
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 28px 0;">
                 <tr>
                   <td style="border-radius:10px;background-color:#0d9488;background:linear-gradient(135deg,#14b8a6 0%,#0d9488 100%);">
-                    <a href="${APP_URL}" style="display:inline-block;padding:13px 24px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:-0.01em;">
+                    <a href="${ctaUrl}" style="display:inline-block;padding:13px 24px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:-0.01em;">
                       Start Your Journey with Lucida &rarr;
                     </a>
                   </td>

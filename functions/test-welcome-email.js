@@ -27,7 +27,7 @@ Module._load = function (request, parent, isMain) {
 };
 
 const { _internal } = require("./index.js");
-const { processWaitlistCreated } = _internal;
+const { processWaitlistCreated, encodeEmailHint } = _internal;
 
 (async () => {
   // 1. Template checks (Concise founder letter + direct Beta App CTA)
@@ -49,16 +49,22 @@ const { processWaitlistCreated } = _internal;
   assert(mail.text.includes("Founder of Lucida"));
   assert(mail.text.includes("Stop Guessing, Start Knowing."));
 
-  // 2. Successful send auto-provisions beta_testers and sends email with Idempotency-Key
+  // 2. Successful send auto-provisions beta_testers, embeds 1-click magic link, and sends with Idempotency-Key
   {
     const requests = [];
     const updates = [];
     const invited = [];
+    const magicCalls = [];
+    const fakeMagicUrl = `https://lucida-a1beb.firebaseapp.com/__/auth/action?mode=signIn&oobCode=abc123&continueUrl=${encodeURIComponent(APP_URL + "?magic=1&m=" + encodeEmailHint("tester@example.invalid"))}`;
     const result = await processWaitlistCreated({
       uid: "anon-uid-1",
       data: { email: "Tester@Example.INVALID", consent: true },
       updateDoc: async (u) => updates.push(u),
       ensureBetaInvite: async (email) => invited.push(email),
+      generateMagicLink: async (email) => {
+        magicCalls.push(email);
+        return fakeMagicUrl;
+      },
       apiKey: "re_test_key",
       serverTimestamp: () => "SERVER_TIME",
       fetchImpl: async (url, opts) => {
@@ -67,11 +73,42 @@ const { processWaitlistCreated } = _internal;
       }
     });
     assert.equal(result.status, "sent");
+    assert.equal(result.magicLink, true);
     assert.deepEqual(invited, ["tester@example.invalid"]);
+    assert.deepEqual(magicCalls, ["tester@example.invalid"]);
     assert.equal(requests.length, 1);
     assert.equal(requests[0].opts.headers["Idempotency-Key"], "lucida-waitlist-welcome-anon-uid-1");
     assert.deepEqual(requests[0].body.to, ["tester@example.invalid"]);
+    assert(requests[0].body.html.includes(fakeMagicUrl), "HTML CTA must use generated magic link");
+    assert(requests[0].body.text.includes(fakeMagicUrl), "Text CTA must use generated magic link");
+    assert(requests[0].body.html.includes("signed in automatically"));
     assert.equal(updates[0].welcomeEmailStatus, "sent");
+    assert.equal(updates[0].welcomeEmailMagicLink, true);
+  }
+
+  // 2b. Magic link generation error falls back cleanly to standard APP_URL without failing send
+  {
+    const requests = [];
+    const updates = [];
+    const result = await processWaitlistCreated({
+      uid: "anon-uid-fallback",
+      data: { email: "fallback@example.invalid", consent: true },
+      updateDoc: async (u) => updates.push(u),
+      ensureBetaInvite: async () => {},
+      generateMagicLink: async () => {
+        throw Object.assign(new Error("auth/operation-not-allowed"), { code: "auth/operation-not-allowed" });
+      },
+      apiKey: "re_test_key",
+      serverTimestamp: () => "SERVER_TIME",
+      fetchImpl: async (url, opts) => {
+        requests.push({ url, opts, body: JSON.parse(opts.body) });
+        return { ok: true, status: 200, json: async () => ({ id: "email_fb" }) };
+      }
+    });
+    assert.equal(result.status, "sent");
+    assert.equal(result.magicLink, false);
+    assert(requests[0].body.html.includes(`href="${APP_URL}"`), "Fallback must link to standard APP_URL");
+    assert.equal(updates[0].welcomeEmailMagicLink, false);
   }
 
   // 3. Idempotent skip when already sent

@@ -696,9 +696,15 @@
             <div class="h-px flex-1 bg-slate-800"></div>
           </div>
           <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 mb-2.5 focus:outline-none focus:border-teal-400" />
-          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password (6+ chars)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 mb-3 focus:outline-none focus:border-teal-400" />
-          <button id="btn-auth-signin" type="button" class="w-full py-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-semibold text-sm transition mb-2">Sign in (Beta Tester)</button>
-          <button id="btn-auth-continue" type="button" class="w-full py-2 text-xs text-slate-300 hover:text-teal-300 transition">First time here? Create beta account</button>
+          <button id="btn-auth-magic-link" type="button" class="w-full py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-semibold text-sm transition mb-2.5">Email me a 1-click sign-in link</button>
+          <details class="group mb-1">
+            <summary class="list-none cursor-pointer text-center text-[11px] text-slate-400 hover:text-teal-300 py-1 transition select-none">Or sign in with password ▾</summary>
+            <div class="pt-2.5 space-y-2">
+              <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password (6+ chars)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-teal-400" />
+              <button id="btn-auth-signin" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/35 font-semibold text-xs transition">Sign in with password</button>
+              <button id="btn-auth-continue" type="button" class="w-full py-1.5 text-xs text-slate-400 hover:text-teal-300 transition">Create password account</button>
+            </div>
+          </details>
           <a id="auth-waitlist-link" href="./index.html#waitlist" class="block text-center mt-3 pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 hover:text-teal-300 transition">Not invited yet? Request Early Access →</a>
         </div>
       </div>
@@ -787,6 +793,34 @@
     const EVENT_LOG_KEY = 'lucida_event_logs_v1';
     const ANON_UID_KEY = 'lucida_anon_uid_v1';
     const PENDING_ENTRY_KEY = 'lucida_pending_guest_entry_v1';
+    const MAGIC_EMAIL_KEY = 'lucida_magic_email_v1';
+
+    let pendingMagicLinkHref = null;
+
+    function encodeEmailHint(email) {
+      try {
+        const bytes = new TextEncoder().encode(String(email || '').trim().toLowerCase());
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function decodeEmailHint(encoded) {
+      try {
+        if (!encoded || typeof encoded !== 'string') return '';
+        const b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+        const bin = atob(b64 + pad);
+        const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+        const decoded = new TextDecoder().decode(bytes).trim().toLowerCase();
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(decoded) ? decoded : '';
+      } catch (_) {
+        return '';
+      }
+    }
 
     function setPendingGuestEntry(entry) {
       pendingGuestEntry = entry;
@@ -1545,6 +1579,62 @@
       profileSyncTimer = setTimeout(() => { profileSyncTimer = null; writeUserProfileNow(); }, 350);
     }
 
+    async function completeMagicLinkSignInIfPresent() {
+      if (!fbAuth || typeof fbAuth.isSignInWithEmailLink !== 'function') return;
+      const href = window.location.href;
+      if (!fbAuth.isSignInWithEmailLink(href)) return;
+
+      const params = new URLSearchParams(window.location.search);
+      const hintEmail = decodeEmailHint(params.get('m'));
+      let savedEmail = '';
+      try { savedEmail = (localStorage.getItem(MAGIC_EMAIL_KEY) || '').trim().toLowerCase(); } catch (_) {}
+      const email = hintEmail || savedEmail;
+
+      // Immediately strip one-time auth code and query params from the browser URL bar.
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (_) {}
+
+      if (!email) {
+        pendingMagicLinkHref = href;
+        const ko = state.lang === 'ko';
+        document.getElementById('auth-modal-kicker').textContent = ko ? '1-클릭 로그인 마무리' : 'Finish 1-click sign-in';
+        document.getElementById('auth-modal-title').textContent = ko ? '이메일 주소를 한 번만 확인해 주세요' : 'Confirm your email once';
+        setAuthError(
+          ko
+            ? '다른 기기나 브라우저에서 링크를 여셨네요. 신청하신 이메일을 입력하고 아래 버튼을 누르면 바로 로그인됩니다.'
+            : 'Looks like you opened this link in a new browser. Enter your email below to finish signing in.',
+          false
+        );
+        document.getElementById('modal-auth')?.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        await fbAuth.signInWithEmailLink(email, href);
+        try { localStorage.removeItem(MAGIC_EMAIL_KEY); } catch (_) {}
+        showToast(state.lang === 'ko' ? '자동 로그인 완료 — Lucida에 오신 걸 환영해요!' : "You're signed in — welcome to Lucida!");
+      } catch (err) {
+        if (fbAuth.currentUser && !fbAuth.currentUser.isAnonymous && (fbAuth.currentUser.email || '').toLowerCase() === email) {
+          return;
+        }
+        const code = (err && err.code) || '';
+        const ko = state.lang === 'ko';
+        const isExpired = code === 'auth/invalid-action-code' || code === 'auth/expired-action-code';
+        const emailInput = document.getElementById('auth-email');
+        if (emailInput && email) emailInput.value = email;
+        setAuthError(
+          isExpired
+            ? (ko
+                ? '이미 사용되었거나 만료된 로그인 링크예요. 아래 버튼으로 새 1-클릭 로그인 링크를 받거나 Google로 로그인해 주세요.'
+                : 'This sign-in link has already been used or expired. Request a fresh 1-click link below or continue with Google.')
+            : mapAuthErrorMessage(err),
+          false
+        );
+        document.getElementById('modal-auth')?.classList.remove('hidden');
+      }
+    }
+
     function initFirebaseIfConfigured() {
       const configured =
         APP_CONFIG.enabled === true &&
@@ -1573,6 +1663,8 @@
 
         isFirebaseLive = true;
         updateCloudUI();
+
+        completeMagicLinkSignInIfPresent();
 
         fbAuth.onAuthStateChanged(async (user) => {
           fbUser = user;
@@ -1637,7 +1729,7 @@
           await loadEntriesFromFirestore();
           applyLanguage();
           saveState();
-          switchView('home');
+          switchView(state.entries.length === 0 ? 'input' : 'home');
           if (queuedEntry) maybeShowDay1BirthdatePrompt();
         });
       } catch (e) {
@@ -3313,6 +3405,51 @@
       document.getElementById('setting-reminder-time').addEventListener('change', (e) => { state.reminderTime = e.target.value; saveState(); });
 
       const finishDemoAuth = () => { state.isLoggedIn = true; saveState(); document.getElementById('modal-auth').classList.add('hidden'); switchView('home'); };
+      document.getElementById('btn-auth-magic-link')?.addEventListener('click', async () => {
+        if (!isFirebaseLive || !fbAuth) { finishDemoAuth(); return; }
+        setAuthError('', false);
+        const ko = state.lang === 'ko';
+        const email = document.getElementById('auth-email').value.trim().toLowerCase();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setAuthError(ko ? '올바른 이메일 주소를 입력해 주세요.' : 'Please enter a valid email address.', false);
+          return;
+        }
+        if (pendingMagicLinkHref) {
+          try {
+            await fbAuth.signInWithEmailLink(email, pendingMagicLinkHref);
+            pendingMagicLinkHref = null;
+            try { localStorage.removeItem(MAGIC_EMAIL_KEY); } catch (_) {}
+            showToast(ko ? '자동 로그인 완료 — Lucida에 오신 걸 환영해요!' : "You're signed in — welcome to Lucida!");
+            return;
+          } catch (e) {
+            pendingMagicLinkHref = null;
+            setAuthError(mapAuthErrorMessage(e), false);
+            return;
+          }
+        }
+        try {
+          const magicBtn = document.getElementById('btn-auth-magic-link');
+          if (magicBtn) magicBtn.disabled = true;
+          const continueUrl = `${window.location.origin}${window.location.pathname}?magic=1&m=${encodeEmailHint(email)}`;
+          await fbAuth.sendSignInLinkToEmail(email, {
+            url: continueUrl,
+            handleCodeInApp: true
+          });
+          try { localStorage.setItem(MAGIC_EMAIL_KEY, email); } catch (_) {}
+          showToast(ko ? '1-클릭 로그인 링크를 메일로 보냈어요! 메일함을 확인해 주세요.' : '1-click sign-in link sent! Check your inbox.');
+          setAuthError(
+            ko
+              ? `${email}로 1-클릭 로그인 링크를 보냈어요. 메일함에서 링크를 누르면 비밀번호 없이 바로 로그인됩니다.`
+              : `We sent a 1-click sign-in link to ${email}. Open it from your inbox to sign in — no password needed.`,
+            false
+          );
+        } catch (e) {
+          setAuthError(mapAuthErrorMessage(e), false);
+        } finally {
+          const magicBtn = document.getElementById('btn-auth-magic-link');
+          if (magicBtn) magicBtn.disabled = false;
+        }
+      });
       document.getElementById('btn-auth-google').addEventListener('click', async () => {
         if (!isFirebaseLive || !fbAuth) { finishDemoAuth(); return; }
         setAuthError('', false);

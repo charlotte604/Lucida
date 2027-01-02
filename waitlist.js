@@ -398,6 +398,13 @@
         SUBMIT_TIMEOUT_MS
       );
 
+      // Save email locally on this browser to streamline 1-click magic-link entry from the welcome email.
+      try {
+        if (window.localStorage && typeof window.localStorage.setItem === "function") {
+          window.localStorage.setItem("lucida_magic_email_v1", address);
+        }
+      } catch (_) {}
+
       trackAnalyticsEvent("waitlist_submit_success", {
         consent_version: CONSENT_VERSION
       });
