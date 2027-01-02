@@ -641,6 +641,33 @@ const {
   assert(customDay5.day5 && customDay5.day5.hasDiscovery);
   assert.equal(customDay5.day5.comparison.left.title, "Music");
   assert.equal(customDay5.day5.comparison.left.metric, "Custom", "Must never fabricate numeric score for custom free-text Self-Belief");
+
+  // Day 1-4 Birthdate Anchor+Lens Fusion MUST genuinely enrich drain_context / recovery_context observations
+  const day1Entry = [{ dateISO: "2027-01-02", emotionScale: 3, drainTags: ["Workload"], recoveryTags: ["Coffee"] }];
+  const obsWithoutDob = selectDailyObservation({
+    entries: day1Entry,
+    analysis: { boosters: [], triggers: [] },
+    recentObservations: [],
+    mode: "hybrid",
+    birthDate: "",
+    useBirthdate: false,
+    targetDate: new Date(2027, 0, 2),
+    lang: "ko"
+  });
+  const obsWithDob = selectDailyObservation({
+    entries: day1Entry,
+    analysis: { boosters: [], triggers: [] },
+    recentObservations: [],
+    mode: "hybrid",
+    birthDate: "1991-06-04",
+    useBirthdate: true,
+    targetDate: new Date(2027, 0, 2),
+    lang: "ko"
+  });
+  assert.equal(obsWithoutDob.rhythm_blended, false);
+  assert.equal(obsWithDob.rhythm_blended, true, "Day 1 drain_context must blend exploratory lens when birthdate is set");
+  assert.equal(obsWithDob.rhythm_exposed, true);
+  assert(obsWithDob.body.length > obsWithoutDob.body.length, "Birthdate-enabled Day 1 observation must be richer than without birthdate");
 }
 
 console.log("ALL HYBRID PERSONAL INTELLIGENCE, PROGRESSIVE DISCOVERY & YOU DECODED TESTS PASSED (1-10).");

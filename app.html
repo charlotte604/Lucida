@@ -3019,8 +3019,8 @@
             </div>
             <span class="text-[11px] text-slate-400 tabular-nums">${dayProgressPill}</span>
           </div>
-          <p class="text-[15px] font-semibold text-white leading-snug mb-1.5">${obs.headline}</p>
-          <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed mb-3">${obs.body}</p>
+          <p class="text-[15px] font-semibold text-white leading-snug mb-1.5">${escapeHtml(obs.headline)}</p>
+          <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed whitespace-pre-line mb-3">${escapeHtml(obs.body)}</p>
           ${chipsHtml}
 
           ${!fb ? `

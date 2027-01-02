@@ -101,13 +101,13 @@
         transition: {
           template_id: "exp_rhythm_transition_v1",
           topic_key: "rhythm_pace",
-          headline: ko ? "오늘의 자연스러운 속도를 살펴보세요." : "Notice your natural pace.",
+          headline: ko ? "작은 속도 변화가 유독 크게 느껴질 수 있는 날." : "A subtle shift in pace may stand out today.",
           body: ko
-            ? "어떤 순간은 가볍게 풀리고 어떤 순간은 유독 에너지를 쓰나요? 그 작은 차이가 나만의 리듬을 보여줄 수 있어요."
-            : "Which moments feel effortless today, and which quietly ask more of you?",
+            ? "오늘은 사소한 리듬 변화에도 평소보다 예민하게 반응하기 쉬운 전환 구간일 수 있어요. 어떤 순간이 가볍게 풀렸는지 눈여겨보세요."
+            : "Today may be a subtle transition point where small shifts in pace feel more noticeable than usual.",
           lensQuestion: ko
-            ? "오늘은 유독 에너지가 덜 드는 시간대가 언제인지 가볍게 살펴볼까요?"
-            : "Worth noticing today: which hour feels surprisingly effortless?",
+            ? "오늘은 사소한 리듬 변화에도 평소보다 예민하게 반응하기 쉬운 전환 구간일 수 있어요."
+            : "Today may be a subtle transition point where small shifts in pace feel more noticeable than usual.",
           tip: ko
             ? "일과 일 사이에 3분 정도 짧은 여백을 두고 변화를 느껴보세요."
             : "Try a 3-minute pause between tasks and notice if focus steadies."
@@ -115,13 +115,13 @@
         phys_low: {
           template_id: "exp_rhythm_phys_v1",
           topic_key: "rhythm_stamina",
-          headline: ko ? "체력 페이스를 가볍게 살펴보는 날." : "Watch how your stamina paces itself.",
+          headline: ko ? "체력이 평소보다 조금 일찍 떨어질 수 있는 날." : "Your stamina may pace a little lower today.",
           body: ko
-            ? "피로가 평소보다 일찍 신호를 보낸다면, 속도를 살짝 늦췄을 때 저녁 컨디션이 달라지는지 지켜보세요."
-            : "Notice when fatigue quietly appears today, and whether easing your pace early changes your evening.",
+            ? "특히 오늘은 몸의 에너지가 평소보다 조금 일찍 바닥나기 쉬운 흐름일 수 있어요. 피로가 쌓이기 전에 속도를 살짝 늦춰보세요."
+            : "Your physical stamina may dip a bit earlier than usual today—easing off before fatigue builds could help.",
           lensQuestion: ko
-            ? "오후에 피로가 쌓이기 전 짧은 휴식이 컨디션을 바꿀지 살펴볼까요?"
-            : "Worth noticing: does easing your pace earlier protect your evening energy?",
+            ? "특히 오늘은 몸의 에너지가 평소보다 조금 일찍 바닥나기 쉬운 흐름일 수 있어요."
+            : "Your physical stamina may dip a bit earlier than usual today—easing off before fatigue builds could help.",
           tip: ko
             ? "피곤함이 쌓이기 전에 5분만 자리에서 일어나 몸을 풀어보세요."
             : "Step away for a 5-minute stretch before tiredness builds up."
@@ -129,13 +129,13 @@
         emot_low: {
           template_id: "exp_rhythm_emot_v1",
           topic_key: "rhythm_sensitivity",
-          headline: ko ? "마음에 오래 남는 순간을 눈여겨보세요." : "Notice what lingers in your headspace.",
+          headline: ko ? "작은 여운이 평소보다 오래 남을 수 있는 날." : "Small frictions may linger a bit longer today.",
           body: ko
-            ? "유독 신경이 쓰이거나 여운이 길게 남는 대화·일정이 있나요? 그 지점이 내 경계선의 힌트일 수 있어요."
-            : "Notice which small frictions linger longer today—they often point to your real boundaries.",
+            ? "오늘은 사소한 대화나 마찰의 여운이 평소보다 조금 더 오래 남는 날일 수 있어요. 유독 걸리는 지점이 있다면 내 경계선의 힌트일지도 몰라요."
+            : "Small frictions or tense moments may linger a little longer in your headspace today—they often point to your real boundaries.",
           lensQuestion: ko
-            ? "오늘 유독 마음에 걸리는 작은 마찰이 있다면 어떤 순간이었나요?"
-            : "Worth noticing: which small friction lingers longer than usual today?",
+            ? "오늘은 사소한 대화나 마찰의 여운이 평소보다 조금 더 오래 남는 날일 수 있어요."
+            : "Small frictions or tense moments may linger a little longer in your headspace today.",
           tip: ko
             ? "답답한 순간엔 바로 반응하기보다 10분쯤 숨을 고른 뒤 돌아와 보세요."
             : "If something feels tense, give yourself a 10-minute buffer before replying."
@@ -143,13 +143,13 @@
         intel_high: {
           template_id: "exp_rhythm_intel_v1",
           topic_key: "rhythm_clarity",
-          headline: ko ? "생각이 또렷해지는 시간대를 찾아보세요." : "Watch for your clearest thinking window.",
+          headline: ko ? "생각이 평소보다 또렷하게 정돈되는 흐름." : "Your clarity may feel sharper than usual today.",
           body: ko
-            ? "집중이 자연스럽게 열리는 시간대를 알아두면 중요한 일을 배치하기가 훨씬 수월해져요."
-            : "Notice when ideas click with less effort today—it may hint at your natural clarity window.",
+            ? "생각과 판단이 평소보다 또렷하게 정돈되는 흐름일 수 있어, 중요한 결정이 의외로 잘 풀릴지도 몰라요."
+            : "Your mental clarity may feel sharper than usual today—a good window for decisions that need a clear head.",
           lensQuestion: ko
-            ? "오늘 머리가 가장 맑게 정돈되는 시간대는 언제였나요?"
-            : "Worth noticing: when do ideas click with the least effort today?",
+            ? "생각과 판단이 평소보다 또렷하게 정돈되는 흐름일 수 있어, 중요한 결정이 의외로 잘 풀릴지도 몰라요."
+            : "Your mental clarity may feel sharper than usual today—a good window for decisions that need a clear head.",
           tip: ko
             ? "집중이 잘 붙는 40분 뒤에 5분 휴식을 붙여 흐름을 지켜보세요."
             : "Pair one focused 40-minute block with a quick 5-minute reset."
@@ -157,13 +157,13 @@
         overall_high: {
           template_id: "exp_rhythm_lift_v1",
           topic_key: "rhythm_momentum",
-          headline: ko ? "좋은 흐름을 받쳐주는 작은 단서." : "Notice what sustains your momentum.",
+          headline: ko ? "흐름이 비교적 부드럽게 받쳐주는 날." : "Momentum may feel a bit lighter today.",
           body: ko
-            ? "컨디션이 괜찮은 날일수록 무엇이 그 흐름을 받쳐주는지 놓치기 쉬워요. 작은 선택 하나를 기억해 두세요."
-            : "On steadier days, it is easy to overlook what is quietly working in your favor.",
+            ? "전반적인 에너지 흐름이 비교적 부드럽게 받쳐주는 날일 수 있어, 평소보다 가볍게 풀리는 순간이 많을지도 몰라요."
+            : "Your overall rhythm may be quietly working in your favor today, making momentum feel a bit lighter.",
           lensQuestion: ko
-            ? "오늘 흐름을 가볍게 유지해 준 작은 선택 하나는 무엇이었나요?"
-            : "Worth noticing: what one small habit quietly kept you grounded today?",
+            ? "전반적인 에너지 흐름이 비교적 부드럽게 받쳐주는 날일 수 있어, 평소보다 가볍게 풀리는 순간이 많을지도 몰라요."
+            : "Your overall rhythm may be quietly working in your favor today, making momentum feel a bit lighter.",
           tip: ko
             ? "오늘 가장 기분 좋았던 5분을 기억해 두면 바쁜 날의 힌트가 돼요."
             : "Take mental note of one small moment that gave you a lift today."
@@ -171,13 +171,13 @@
         overall_low: {
           template_id: "exp_rhythm_rest_v1",
           topic_key: "rhythm_recovery",
-          headline: ko ? "덜어냈을 때 더 나아지는 하루인지 살펴보세요." : "Notice if doing less gives more back.",
+          headline: ko ? "덜어낼수록 균형이 잡히기 쉬운 날." : "Doing less may give more back today.",
           body: ko
-            ? "모든 일을 같은 속도로 밀어붙이기보다 꼭 필요한 한두 가지에 집중할 때 오히려 균형이 잡히는 날이 있어요."
-            : "Trimming down to one or two essentials may show you what kind of rest actually restores you.",
+            ? "모든 일을 평소 속도로 밀어붙이기보다, 꼭 필요한 한두 가지로 덜어냈을 때 오히려 균형이 잡히는 날일 수 있어요."
+            : "Today may be one of those days where trimming down to one or two essentials restores more balance than pushing through.",
           lensQuestion: ko
-            ? "오늘 덜어냈을 때 오히려 컨디션이 나아진 순간이 있었나요?"
-            : "Worth noticing: did stepping back from one non-essential help today?",
+            ? "모든 일을 평소 속도로 밀어붙이기보다, 꼭 필요한 한두 가지로 덜어냈을 때 오히려 균형이 잡히는 날일 수 있어요."
+            : "Today may be one of those days where trimming down to one or two essentials restores more balance than pushing through.",
           tip: ko
             ? "오늘 저녁엔 평소보다 20분 일찍 화면에서 눈을 떼고 쉬어보세요."
             : "Step away from screens 20 minutes earlier tonight and see how tomorrow feels."
@@ -185,13 +185,13 @@
         steady: {
           template_id: "exp_rhythm_steady_v1",
           topic_key: "rhythm_pace",
-          headline: ko ? "오늘의 자연스러운 속도를 살펴보세요." : "Notice your natural pace.",
+          headline: ko ? "평소 리듬이 그대로 드러나는 안정 구간." : "Your natural baseline may show clearly today.",
           body: ko
-            ? "큰 기복이 없는 날일수록 평소 습관이 컨디션에 미치는 차이가 또렷하게 보입니다."
-            : "On steadier days, small habits reveal their true effect. Notice what feels effortless today.",
+            ? "큰 기복 없이 평소 리듬이 그대로 드러나는 날일 수 있어, 무심코 넘긴 작은 습관이 오늘 컨디션을 갈랐을 가능성이 높아요."
+            : "Today may reflect your natural baseline closely—small everyday habits likely made the quiet difference.",
           lensQuestion: ko
-            ? "평소 무심코 넘긴 습관 중 오늘 컨디션을 바꾼 게 있었나요?"
-            : "Worth noticing: which small everyday habit quietly shifted your mood today?",
+            ? "큰 기복 없이 평소 리듬이 그대로 드러나는 날일 수 있어, 무심코 넘긴 작은 습관이 오늘 컨디션을 갈랐을 가능성이 높아요."
+            : "Today may reflect your natural baseline closely—small everyday habits likely made the quiet difference.",
           tip: ko
             ? "오후에 5분만 창밖을 보거나 잠깐 걸으며 컨디션 변화를 느껴보세요."
             : "Take a brief 5-minute break mid-afternoon and notice how your energy responds."
@@ -1004,17 +1004,15 @@
         finalChips = ko ? [`오늘 ${score}/5`, "베타 탐색 질문"] : [`Today ${score}/5`, "Exploratory Prompt"];
       } else if (!winner.is_exploratory && expTopic.lensQuestion && (
         winner.source_type === "open_reflection" ||
-        winner.source_type === "single_tag" ||
-        winner.source_type === "same_day_pair" ||
-        winner.source_type === "self_belief_clue"
+        winner.source_type === "drain_context" ||
+        winner.source_type === "recovery_context" ||
+        winner.source_type === "self_belief_clue" ||
+        winner.source_type === "current_shift"
       )) {
-        finalBody = `${winner.body} ${expTopic.lensQuestion}`;
+        finalBody = `${winner.body}\n${expTopic.lensQuestion}`;
         finalBadge = "exploratory";
         rhythmExposed = true;
         rhythmBlended = true;
-        if (finalChips.length < 3) {
-          finalChips.push(ko ? "탐색 중" : "Exploring");
-        }
       }
     }
 
