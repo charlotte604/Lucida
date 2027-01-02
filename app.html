@@ -1068,6 +1068,8 @@
       { id: 'Time with people', label: 'Time with people', ko: '사람들과 시간', icon: 'users', type: 'booster', actionHint: 'Chat casually with a colleague or friend', actionHintKo: '동료나 친구와 가볍게 수다 떨기' },
       { id: 'Meaningful conversation', label: 'Meaningful conversation', ko: '깊은 대화', icon: 'message-circle', type: 'booster', actionHint: 'Call someone you trust for 5 minutes', actionHintKo: '마음 편한 사람과 5분 통화하기' },
       { id: 'Small win', label: 'Small win', ko: '작은 성취', icon: 'trophy', type: 'booster', actionHint: 'Clear one tiny task to regain momentum', actionHintKo: '작은 할 일 하나 끝내서 흐름 되찾기' },
+      { id: 'Quiet time', label: 'Quiet time', ko: '혼자만의 시간', icon: 'feather', type: 'booster', actionHint: 'Take 15 min offline completely by yourself', actionHintKo: '15분간 연락을 잠시 끄고 온전히 혼자 쉬기' },
+      { id: 'Rest', label: 'Quiet rest', ko: '조용한 휴식', icon: 'wind', type: 'booster', actionHint: 'Pause for 15 min without a screen', actionHintKo: '화면 없이 15분만 편하게 숨 고르며 쉬기' },
       { id: NONE_RECOVERY_TAG, label: 'None today', ko: '없었음 (그냥 버팀)', icon: 'minus-circle', type: 'none', actionHint: 'Rest without guilt today', actionHintKo: '아무것도 못 해도 괜찮은 날' },
       // Drainers / Stressors
       { id: 'Heavy meetings', label: 'Heavy meetings', ko: '연속 미팅', icon: 'calendar-clock', type: 'trigger', actionHint: 'Block 15m buffer between back-to-back calls', actionHintKo: '연속 회의 사이에 15분 버퍼 확보하기' },
@@ -2627,8 +2629,8 @@
       document.getElementById('side-phase-badge').textContent = calLabel;
       document.getElementById('side-status-text').textContent = ko
         ? (a.uniqueDays >= 15
-            ? `15회 체크인 완료 · You, Decoded.`
-            : `${a.uniqueDays}회 체크인 완료${a.calendarDay > a.uniqueDays ? ` (경과 ${a.calendarDay}일)` : ''}`)
+            ? `15회 기록 완료 · You, Decoded.`
+            : `${a.uniqueDays}회 기록 완료${a.calendarDay > a.uniqueDays ? ` (경과 ${a.calendarDay}일)` : ''}`)
         : (a.uniqueDays >= 15
             ? `15 check-ins completed · You, Decoded.`
             : `${a.uniqueDays} check-in${a.uniqueDays === 1 ? '' : 's'} completed`);
@@ -2659,7 +2661,7 @@
         <div class="editorial-discovery-card rounded-2xl p-5 sm:p-6 fade-in">
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">✦ ${report.version.toUpperCase()}</span>
-            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-200 border border-teal-400/35">${ko ? '15회 체크인 완료' : '15 Check-ins Completed'}</span>
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-200 border border-teal-400/35">${ko ? '15회 기록 완료' : '15 Check-ins Completed'}</span>
           </div>
           <h3 class="font-editorial text-2xl font-medium text-white leading-tight">${report.title}</h3>
           <p class="font-editorial italic text-xs text-slate-300 mt-0.5 mb-4">${report.subtitle}</p>

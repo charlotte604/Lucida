@@ -73,12 +73,12 @@
       const predScore = round2(clamp(3 + (1.5 * composite) / 100, 1, 5));
 
       let signal = "steady";
-      if (Math.abs(phys) < 14 || Math.abs(emot) < 14) signal = "transition";
-      else if (phys <= -35) signal = "phys_low";
-      else if (emot <= -35) signal = "emot_low";
-      else if (intel >= 35) signal = "intel_high";
-      else if (composite >= 30) signal = "overall_high";
-      else if (composite <= -25) signal = "overall_low";
+      if (Math.abs(phys) < 12 || Math.abs(emot) < 12) signal = "transition";
+      else if (emot <= -22) signal = "emot_low";
+      else if (phys <= -22) signal = "phys_low";
+      else if (intel >= 25) signal = "intel_high";
+      else if (composite >= 20) signal = "overall_high";
+      else if (composite <= -18) signal = "overall_low";
 
       return {
         model_version: MODEL_VERSION,
@@ -93,9 +93,12 @@
     },
 
     // Exploratory reflection topics only — concise, curious, non-deterministic, zero "biorhythm" jargon
-    buildExploratoryTopic(rhythm, lang) {
+    // Harmonizes softly with today's check-in score (todayScore) so birthdate lens NEVER clashes with a low/tough day
+    buildExploratoryTopic(rhythm, lang, todayScore = null) {
       if (!rhythm) return null;
       const ko = lang === "ko";
+      const isLowDay = typeof todayScore === "number" && todayScore <= 2;
+      const isHighDay = typeof todayScore === "number" && todayScore >= 4;
       const strength = rhythm.signal === "steady" ? 0.42 : 0.82;
       const templates = {
         transition: {
@@ -105,9 +108,13 @@
           body: ko
             ? "오늘은 사소한 리듬 변화에도 평소보다 예민하게 반응하기 쉬운 전환 구간일 수 있어요. 어떤 순간이 가볍게 풀렸는지 눈여겨보세요."
             : "Today may be a subtle transition point where small shifts in pace feel more noticeable than usual.",
-          lensQuestion: ko
-            ? "오늘은 사소한 리듬 변화에도 평소보다 예민하게 반응하기 쉬운 전환 구간일 수 있어요."
-            : "Today may be a subtle transition point where small shifts in pace feel more noticeable than usual.",
+          lensQuestion: isLowDay
+            ? (ko
+                ? "특히 오늘은 작은 자극에도 리듬이 쉽게 흔들리는 전환 구간일 수 있어, 평소보다 여백이 더 필요했을 가능성이 커요."
+                : "Today may be a sensitive transition point where small demands feel heavier—needing extra margin makes sense.")
+            : (ko
+                ? "오늘은 사소한 리듬 변화에도 평소보다 예민하게 반응하기 쉬운 전환 구간일 수 있어요."
+                : "Today may be a subtle transition point where small shifts in pace feel more noticeable than usual."),
           tip: ko
             ? "일과 일 사이에 3분 정도 짧은 여백을 두고 변화를 느껴보세요."
             : "Try a 3-minute pause between tasks and notice if focus steadies."
@@ -119,9 +126,13 @@
           body: ko
             ? "특히 오늘은 몸의 에너지가 평소보다 조금 일찍 바닥나기 쉬운 흐름일 수 있어요. 피로가 쌓이기 전에 속도를 살짝 늦춰보세요."
             : "Your physical stamina may dip a bit earlier than usual today—easing off before fatigue builds could help.",
-          lensQuestion: ko
-            ? "특히 오늘은 몸의 에너지가 평소보다 조금 일찍 바닥나기 쉬운 흐름일 수 있어요."
-            : "Your physical stamina may dip a bit earlier than usual today—easing off before fatigue builds could help.",
+          lensQuestion: isHighDay
+            ? (ko
+                ? "기분은 괜찮지만 몸의 체력은 평소보다 빨리 소진될 수 있는 흐름이라, 저녁 페이스를 살짝 아껴두면 좋아요."
+                : "Mood is steady, yet physical stamina may dip earlier than usual today—saving a little pace for tonight could help.")
+            : (ko
+                ? "특히 오늘은 몸의 에너지가 평소보다 조금 일찍 바닥나기 쉬운 흐름일 수 있어, 더 무리하지 않는 편이 잘 맞을 거예요."
+                : "Your physical stamina may dip a bit earlier than usual today—easing off before fatigue builds could help."),
           tip: ko
             ? "피곤함이 쌓이기 전에 5분만 자리에서 일어나 몸을 풀어보세요."
             : "Step away for a 5-minute stretch before tiredness builds up."
@@ -133,9 +144,13 @@
           body: ko
             ? "오늘은 사소한 대화나 마찰의 여운이 평소보다 조금 더 오래 남는 날일 수 있어요. 유독 걸리는 지점이 있다면 내 경계선의 힌트일지도 몰라요."
             : "Small frictions or tense moments may linger a little longer in your headspace today—they often point to your real boundaries.",
-          lensQuestion: ko
-            ? "오늘은 사소한 대화나 마찰의 여운이 평소보다 조금 더 오래 남는 날일 수 있어요."
-            : "Small frictions or tense moments may linger a little longer in your headspace today.",
+          lensQuestion: isLowDay
+            ? (ko
+                ? "특히 오늘은 감정적 여운이 평소보다 오래 남기 쉬운 흐름일 수 있어, 당장 결론을 내리지 않는 편이 편할 수 있어요."
+                : "Emotional residue may linger a bit longer today—giving yourself space before deciding anything can help.")
+            : (ko
+                ? "오늘은 사소한 대화나 마찰의 여운이 평소보다 조금 더 오래 남는 날일 수 있어요."
+                : "Small frictions or tense moments may linger a little longer in your headspace today."),
           tip: ko
             ? "답답한 순간엔 바로 반응하기보다 10분쯤 숨을 고른 뒤 돌아와 보세요."
             : "If something feels tense, give yourself a 10-minute buffer before replying."
@@ -147,9 +162,13 @@
           body: ko
             ? "생각과 판단이 평소보다 또렷하게 정돈되는 흐름일 수 있어, 중요한 결정이 의외로 잘 풀릴지도 몰라요."
             : "Your mental clarity may feel sharper than usual today—a good window for decisions that need a clear head.",
-          lensQuestion: ko
-            ? "생각과 판단이 평소보다 또렷하게 정돈되는 흐름일 수 있어, 중요한 결정이 의외로 잘 풀릴지도 몰라요."
-            : "Your mental clarity may feel sharper than usual today—a good window for decisions that need a clear head.",
+          lensQuestion: isLowDay
+            ? (ko
+                ? "컨디션은 무겁지만 사고력 자체는 비교적 또렷한 구간일 수 있어, 감정이 가라앉고 나면 정리할 실마리가 빨리 보일 거예요."
+                : "Even on a heavier day, your thinking clarity may remain sharper than it feels—a short reset could help you see the next step.")
+            : (ko
+                ? "생각과 판단이 평소보다 또렷하게 정돈되는 흐름일 수 있어, 중요한 결정이 의외로 잘 풀릴지도 몰라요."
+                : "Your mental clarity may feel sharper than usual today—a good window for decisions that need a clear head."),
           tip: ko
             ? "집중이 잘 붙는 40분 뒤에 5분 휴식을 붙여 흐름을 지켜보세요."
             : "Pair one focused 40-minute block with a quick 5-minute reset."
@@ -161,9 +180,13 @@
           body: ko
             ? "전반적인 에너지 흐름이 비교적 부드럽게 받쳐주는 날일 수 있어, 평소보다 가볍게 풀리는 순간이 많을지도 몰라요."
             : "Your overall rhythm may be quietly working in your favor today, making momentum feel a bit lighter.",
-          lensQuestion: ko
-            ? "전반적인 에너지 흐름이 비교적 부드럽게 받쳐주는 날일 수 있어, 평소보다 가볍게 풀리는 순간이 많을지도 몰라요."
-            : "Your overall rhythm may be quietly working in your favor today, making momentum feel a bit lighter.",
+          lensQuestion: isLowDay
+            ? (ko
+                ? "오늘 흐름 자체는 버틸 여력이 남아 있는 구간일 수 있어, 잠깐만 환기해도 생각보다 빠르게 중심을 되찾을 가능성이 있어요."
+                : "Even with today's dip, your underlying rhythm may still have room to bounce back—a brief reset could steady you faster than expected.")
+            : (ko
+                ? "전반적인 에너지 흐름이 비교적 부드럽게 받쳐주는 날일 수 있어, 오늘 잘 풀린 리듬 하나를 기억해 두면 좋아요."
+                : "Your overall rhythm may be quietly working in your favor today, making momentum feel a bit lighter."),
           tip: ko
             ? "오늘 가장 기분 좋았던 5분을 기억해 두면 바쁜 날의 힌트가 돼요."
             : "Take mental note of one small moment that gave you a lift today."
@@ -189,9 +212,13 @@
           body: ko
             ? "큰 기복 없이 평소 리듬이 그대로 드러나는 날일 수 있어, 무심코 넘긴 작은 습관이 오늘 컨디션을 갈랐을 가능성이 높아요."
             : "Today may reflect your natural baseline closely—small everyday habits likely made the quiet difference.",
-          lensQuestion: ko
-            ? "큰 기복 없이 평소 리듬이 그대로 드러나는 날일 수 있어, 무심코 넘긴 작은 습관이 오늘 컨디션을 갈랐을 가능성이 높아요."
-            : "Today may reflect your natural baseline closely—small everyday habits likely made the quiet difference.",
+          lensQuestion: isLowDay
+            ? (ko
+                ? "평소 리듬이 안정적인 구간이라, 오늘의 피로는 컨디션 기복보다 방금 겪은 사건 자체의 영향이 컸을 가능성이 높아요."
+                : "Because your baseline rhythm looks steady today, this dip is likely tied directly to what happened rather than an off cycle.")
+            : (ko
+                ? "큰 기복 없이 평소 리듬이 그대로 드러나는 날일 수 있어, 무심코 넘긴 작은 습관이 오늘 컨디션을 갈랐을 가능성이 높아요."
+                : "Today may reflect your natural baseline closely—small everyday habits likely made the quiet difference."),
           tip: ko
             ? "오후에 5분만 창밖을 보거나 잠깐 걸으며 컨디션 변화를 느껴보세요."
             : "Take a brief 5-minute break mid-afternoon and notice how your energy responds."
@@ -521,7 +548,7 @@
 
   const RECOVERY_BUCKETS = {
     movement_space: ["Nature", "Exercise"],
-    sensory_rest: ["Warm bath", "Sweet treat", "Coffee"],
+    sensory_rest: ["Warm bath", "Sweet treat", "Coffee", "Quiet time", "Rest"],
     connection_momentum: ["Time with people", "Meaningful conversation", "Small win"]
   };
 
@@ -890,46 +917,593 @@
       }
     }
 
-    // 7) Current Drain / Recovery Context (concise question, not mirroring)
+    // Pre-compute optional Day 1-4 Exploratory Lens (angle selector ONLY — NEVER glued as a 2nd standalone sentence!)
+    const allowHybridTopic =
+      mode === "hybrid" &&
+      Boolean(useBirthdate) &&
+      readiness.wInit > 0 &&
+      Boolean(parseISODateLocal(birthDate)) &&
+      rhythmLayer;
+
+    let expTopic = null;
+    let activeLens = null;
+    const LENS_CYCLE = ["emotional", "clarity", "physical", "transition", "momentum"];
+    if (allowHybridTopic) {
+      const rhythm = rhythmLayer.computeRhythm(birthDate, targetDate);
+      expTopic = rhythmLayer.buildExploratoryTopic(rhythm, lang, score);
+      if (readiness.tier === 0 && rhythm) {
+        const signalToLens = {
+          emot_low: "emotional",
+          phys_low: "physical",
+          overall_low: "physical",
+          intel_high: "clarity",
+          transition: "transition",
+          overall_high: "momentum",
+          steady: "momentum"
+        };
+        let candidateLens = signalToLens[rhythm.signal] || "momentum";
+        // Respect prior "Not quite." feedback: rotate away from any recently rejected lens
+        const rejectedLenses = new Set(
+          priorRecent
+            .filter((r) => r && r.feedback === "mismatch" && typeof r.topic_key === "string" && r.topic_key.startsWith("lens_"))
+            .map((r) => r.topic_key.slice(5))
+        );
+        if (rejectedLenses.has(candidateLens)) {
+          candidateLens = LENS_CYCLE.find((l) => !rejectedLenses.has(l)) || candidateLens;
+        }
+        activeLens = candidateLens;
+      }
+    }
+
+    // Helper: pick a single unified observation variant shaped by activeLens (or sharp default when no birthdate)
+    const pickAngle = (variants) => {
+      if (activeLens && variants[activeLens]) {
+        return { ...variants[activeLens], usedLens: activeLens };
+      }
+      if (activeLens && variants._alt) {
+        return { ...variants._alt, usedLens: activeLens };
+      }
+      return { ...variants.default, usedLens: null };
+    };
+
+    // 6.5) Combined Score + Drain + Recovery Pair Insights (Single unified, unexpected reframe — high resonance on Day 1-4!)
+    const hasQuietRec = recoveries.includes("Quiet time") || recoveries.includes("Rest");
+    const hasDrain = (id) => drains.includes(id);
+    const hasRec = (id) => recoveries.includes(id);
+
+    if (hasDrain("Conflict") && hasQuietRec) {
+      const picked = pickAngle({
+        default: {
+          headline: ko ? "갈등은 끝났지만, 감정의 스위치는 아직 꺼지지 않았을 수 있어요." : "The conflict ended, but the replay may still be running.",
+          body: ko
+            ? "사건 자체보다 '그때 다르게 말할걸' 하는 머릿속 되감기가 에너지를 더 오래 붙잡는 날이 있어요."
+            : "After friction, what keeps draining you is often the unspoken second draft in your head—not the moment itself."
+        },
+        emotional: {
+          headline: ko ? "갈등은 끝났지만, 감정의 스위치는 아직 꺼지지 않았을 수 있어요." : "The conflict ended, but the replay may still be running.",
+          body: ko
+            ? "사건 자체보다 '그때 다르게 말할걸' 하는 머릿속 되감기가 에너지를 더 오래 붙잡는 날이 있어요."
+            : "After friction, what keeps draining you is often the unspoken second draft in your head—not the moment itself."
+        },
+        clarity: {
+          headline: ko ? "혼자만의 시간이 회피가 아니라 판단을 되찾는 방식이었을지도 몰라요." : "Stepping away wasn't avoidance—it may be how you regain clarity.",
+          body: ko
+            ? "감정이 흔들린 직후 거리를 두는 사람은, 관계보다 먼저 내 기준을 정리할 공간이 필요한 경우가 많아요."
+            : "Needing quiet right after friction often signals that you process boundaries internally before re-engaging."
+        },
+        physical: {
+          headline: ko ? "관계의 피로라기보다, 얇아진 체력 버퍼 위에 마찰이 겹쳤을 수 있어요." : "A thinner physical buffer may have amplified today's friction.",
+          body: ko
+            ? "몸의 여력이 떨어져 있을 때는 평소라면 넘겼을 충돌도 두 배로 무겁게 남아, 혼자만의 고요함이 더 절실해지곤 해요."
+            : "When physical reserves run thin, ordinary tension lands twice as hard—making solitude feel essential."
+        },
+        transition: {
+          headline: ko ? "감정 충돌 뒤엔 전환할 시간이 평소보다 훨씬 더 필요할 수 있어요." : "Emotional friction may demand a longer reset than busy work.",
+          body: ko
+            ? "혼자만의 시간으로 모드를 끊어낸 건, 머릿속 잔상을 다음 일정까지 끌고 가지 않으려는 본능적 방어였을지도 몰라요."
+            : "Pulling back into quiet space may be how you stop tense moments from bleeding into the rest of your day."
+        },
+        momentum: {
+          headline: ko ? "흔들린 날에도 스스로 중심을 되찾는 스위치를 이미 쓰고 있을지 몰라요." : "Even on a tense day, you reached for your own reset.",
+          body: ko
+            ? "갈등 뒤 누군가를 찾기보다 조용한 여백을 택했다면, 당신의 회복은 외부 위로보다 내면 정돈에서 시작될 가능성이 커요."
+            : "Choosing quiet space over distraction after conflict hints that your real reset starts internally."
+        }
+      });
+      candidates.push({
+        template_id: `pair_conflict_quiet_${picked.usedLens || "base"}`,
+        topic_key: picked.usedLens ? `lens_${picked.usedLens}` : "pair_conflict_quiet",
+        source_type: "drain_context",
+        source_badge: picked.usedLens ? "exploratory" : "logs",
+        is_exploratory: false,
+        lens_blended: Boolean(picked.usedLens),
+        evidenceStrength: 0.91,
+        evidence_summary: `pair:Conflict+Quiet:${picked.usedLens || "base"}`,
+        evidence_chips: ko ? [tagLabelFn("Conflict"), tagLabelFn(topRec), `오늘 ${score}/5`] : [tagLabelFn("Conflict"), tagLabelFn(topRec), `Today ${score}/5`],
+        headline: picked.headline,
+        body: picked.body,
+        tip: ko ? "감정 여운이 잦아드는 시간을 기록해 두면 나만의 회복 패턴이 더 선명해져요." : "Noting how long tension lingers helps map your real emotional boundaries."
+      });
+    } else if (hasDrain("Heavy meetings") && hasRec("Coffee")) {
+      const picked = pickAngle({
+        default: {
+          headline: ko ? "일이 많아서가 아니라, 역할을 너무 자주 바꿔서 지쳤을 수 있어요." : "It may not be the hours—it's switching roles without a reset.",
+          body: ko
+            ? "미팅 사이의 커피가 진짜 휴식이 아니라 '다음 모드로 넘어가기 위한 각성'으로 쓰였을지도 몰라요."
+            : "Notice whether coffee acted as real recovery today, or simply kept the engine running between calls."
+        },
+        clarity: {
+          headline: ko ? "사람들과 계속 맞추느라, 내 생각을 끝까지 정리할 틈이 없었을 수 있어요." : "Matching others all day leaves little room to finish your own thoughts.",
+          body: ko
+            ? "연속 미팅 날의 피로는 업무량보다 '내가 주도권을 쥐지 못한 시간'이 길어졌을 때 더 크게 느껴지곤 해요."
+            : "Fatigue on meeting-heavy days often comes less from output and more from losing stretches of self-directed thinking."
+        },
+        emotional: {
+          headline: ko ? "대화 내용보다, 계속 표정과 톤을 맞추는 사회적 소모가 컸을 수 있어요." : "Staying socially 'on' may have drained more than the agenda.",
+          body: ko
+            ? "커피가 잠깐의 각성은 줬을지 몰라도, 대인 긴장이 풀릴 여백까지는 채워주지 못했을 가능성이 있어요."
+            : "Coffee can keep attention awake, yet rarely dissolves the quiet fatigue of staying socially tuned in."
+        },
+        physical: {
+          headline: ko ? "각성으로 버틴 피로는 저녁에 한꺼번에 밀려오는 편이에요." : "Borrowing alertness with coffee can mask physical fatigue until later.",
+          body: ko
+            ? "미팅 사이 커피가 오늘 버팀목이 됐는지, 아니면 내일 아침 피로로 이어지는지 기록이 흥미로운 차이를 보여줄 거예요."
+            : "Over the next few logs, we'll see whether coffee genuinely steadies tomorrow or only bridges the afternoon."
+        }
+      });
+      candidates.push({
+        template_id: `pair_meetings_coffee_${picked.usedLens || "base"}`,
+        topic_key: picked.usedLens ? `lens_${picked.usedLens}` : "pair_meetings_coffee",
+        source_type: "drain_context",
+        source_badge: picked.usedLens ? "exploratory" : "logs",
+        is_exploratory: false,
+        lens_blended: Boolean(picked.usedLens),
+        evidenceStrength: 0.90,
+        evidence_summary: `pair:HeavyMeetings+Coffee:${picked.usedLens || "base"}`,
+        evidence_chips: ko ? [tagLabelFn("Heavy meetings"), tagLabelFn("Coffee"), `오늘 ${score}/5`] : [tagLabelFn("Heavy meetings"), tagLabelFn("Coffee"), `Today ${score}/5`],
+        headline: picked.headline,
+        body: picked.body,
+        tip: ko ? "커피와 짧은 무음 휴식 중 어떤 쪽이 내일 컨디션을 더 잘 살리는지 지켜볼게요." : "We'll compare how tomorrow feels after coffee versus a quiet screen-free pause."
+      });
+    } else if (hasDrain("Overthinking") && hasQuietRec) {
+      const picked = pickAngle({
+        default: {
+          headline: ko ? "몸은 쉬고 있었지만, 머리는 아직 퇴근하지 못했을 수 있어요." : "Your body paused, but your mind may still have an open tab.",
+          body: ko
+            ? "조용히 쉬는 시간에도 미결된 선택지 하나가 백그라운드에서 계속 에너지를 쓰고 있는 경우가 의외로 많아요."
+            : "Even during quiet rest, a single undecided thread in the background can keep energy quietly flat."
+        },
+        emotional: {
+          headline: ko ? "생각이 많았던 게 아니라, 정리 안 된 감정을 머리로 풀려다 지쳤을지도 몰라요." : "You may have been trying to think your way out of a feeling.",
+          body: ko
+            ? "잡생각이 길어지는 날엔 정보 부족보다 '마음이 아직 납득하지 못한 지점'이 남아 있는 경우가 많아요."
+            : "When thoughts loop during quiet time, it's often an unsettled feeling—not a missing answer—keeping the loop alive."
+        },
+        physical: {
+          headline: ko ? "생각이 과열된 날엔 가만히 쉬기보다 몸의 감각으로 내려올 때 풀리기도 해요." : "When your head is loud, stillness alone doesn't always switch it off.",
+          body: ko
+            ? "조용한 휴식이 잡생각을 잠재워 줬는지, 오히려 생각을 더 키웠는지가 당신만의 중요한 회복 분기점일 수 있어요."
+            : "Noticing whether stillness calms overthinking—or amplifies it—could reveal a key rule about how you reset."
+        }
+      });
+      candidates.push({
+        template_id: `pair_overthinking_quiet_${picked.usedLens || "base"}`,
+        topic_key: picked.usedLens ? `lens_${picked.usedLens}` : "pair_overthinking_quiet",
+        source_type: "drain_context",
+        source_badge: picked.usedLens ? "exploratory" : "logs",
+        is_exploratory: false,
+        lens_blended: Boolean(picked.usedLens),
+        evidenceStrength: 0.90,
+        evidence_summary: `pair:Overthinking+Quiet:${picked.usedLens || "base"}`,
+        evidence_chips: ko ? [tagLabelFn("Overthinking"), tagLabelFn(topRec), `오늘 ${score}/5`] : [tagLabelFn("Overthinking"), tagLabelFn(topRec), `Today ${score}/5`],
+        headline: picked.headline,
+        body: picked.body,
+        tip: ko ? "조용한 휴식이 잡생각을 덜어주는지 함께 관찰해 볼게요." : "We'll watch whether quiet rest clears mental loops or leaves them running."
+      });
+    } else if (hasDrain("Workload") && hasRec("Nature") && score >= 4) {
+      const picked = pickAngle({
+        default: {
+          headline: ko ? "일이 줄어서가 아니라, 시야가 넓어지며 숨통이 트였을 수 있어요." : "Your workload didn't shrink—your frame of reference did.",
+          body: ko
+            ? "바쁜 날에도 컨디션이 유지된다면, '덜 일할 때'보다 '잠깐 공간을 바꿀 때' 리듬이 살아나는 타입일지도 몰라요."
+            : "Staying steady on a busy day often points to someone who resets through a change of space rather than a lighter calendar."
+        },
+        clarity: {
+          headline: ko ? "잠깐 걸으며 머릿속에 얽혀 있던 우선순위가 조용히 제자리를 찾았을지도 몰라요." : "Stepping outside may have untangled your priorities quietly.",
+          body: ko
+            ? "책상 앞에서 붙잡고 있을 때보다, 바깥 공기를 쐴 때 판단이 더 또렷해지는 흐름일 가능성이 있어요."
+            : "Sometimes clarity shows up the moment you stop staring at the list and change your physical view."
+        }
+      });
+      candidates.push({
+        template_id: `pair_workload_nature_${picked.usedLens || "base"}`,
+        topic_key: picked.usedLens ? `lens_${picked.usedLens}` : "pair_workload_nature",
+        source_type: "recovery_context",
+        source_badge: picked.usedLens ? "exploratory" : "logs",
+        is_exploratory: false,
+        lens_blended: Boolean(picked.usedLens),
+        evidenceStrength: 0.91,
+        evidence_summary: `pair:Workload+Nature:${picked.usedLens || "base"}`,
+        evidence_chips: ko ? [tagLabelFn("Workload"), tagLabelFn("Nature"), `오늘 ${score}/5`] : [tagLabelFn("Workload"), tagLabelFn("Nature"), `Today ${score}/5`],
+        headline: picked.headline,
+        body: picked.body,
+        tip: ko ? "바쁜 날 짧게 공간을 바꾸는 패턴이 반복되는지 지켜볼게요." : "We'll watch if brief outdoor resets keep holding up on busy days."
+      });
+    } else if (hasRec("Small win") && hasQuietRec && score >= 4) {
+      const picked = pickAngle({
+        default: {
+          headline: ko ? "당신의 활력은 '자극'보다 '내 손으로 끝낸 감각'에서 올라올지 몰라요." : "Your highest energy may come from agency, not stimulation.",
+          body: ko
+            ? "외부 자극 없이 혼자 끝낸 작은 완료 하나가 컨디션을 끌어올렸다면, 통제감이 곧 에너지의 원천일 가능성이 커요."
+            : "When a quiet solo finish lifts you up, a clear sense of control—more than external excitement—may be what fuels you."
+        },
+        momentum: {
+          headline: ko ? "조용한 집중과 작은 완료감이 만날 때 가장 좋은 리듬이 나오는 편일지 몰라요." : "Quiet focus plus one clear finish may be your natural sweet spot.",
+          body: ko
+            ? "거창한 보상이 아니라 '내 페이스로 하나를 닫았다'는 감각이 오늘 컨디션을 밀어 올렸을 가능성이 높아요."
+            : "Closing one thing on your own terms often creates deeper momentum than big external rewards."
+        }
+      });
+      candidates.push({
+        template_id: `pair_smallwin_quiet_${picked.usedLens || "base"}`,
+        topic_key: picked.usedLens ? `lens_${picked.usedLens}` : "pair_smallwin_quiet",
+        source_type: "recovery_context",
+        source_badge: picked.usedLens ? "exploratory" : "logs",
+        is_exploratory: false,
+        lens_blended: Boolean(picked.usedLens),
+        evidenceStrength: 0.90,
+        evidence_summary: `pair:SmallWin+Quiet:${picked.usedLens || "base"}`,
+        evidence_chips: ko ? [tagLabelFn("Small win"), tagLabelFn(recoveries.find(r => r === "Quiet time" || r === "Rest")), `오늘 ${score}/5`] : [tagLabelFn("Small win"), tagLabelFn(recoveries.find(r => r === "Quiet time" || r === "Rest")), `Today ${score}/5`],
+        headline: picked.headline,
+        body: picked.body,
+        tip: ko ? "작은 완료감이 좋은 날의 공통 조건인지 계속 확인해 볼게요." : "We'll keep checking whether small solo finishes anchor your best days."
+      });
+    }
+
+    // 7) Current Drain / Recovery Context — Unified Tag × Exploratory Lens Matrix (ZERO generic fill-in-the-blank, ZERO glued 2nd sentence!)
     if (topDrain) {
       const dLabel = tagLabelFn(topDrain);
+      const drainMatrix = {
+        "Conflict": {
+          default: {
+            headline: ko ? "갈등은 끝났지만, 감정의 스위치는 아직 꺼지지 않았을 수 있어요." : "The conflict ended, but the replay may still be running.",
+            body: ko
+              ? "사건 자체보다 '그때 다르게 말할걸' 하는 머릿속 되감기가 에너지를 두 번 쓰게 만드는 날이 많아요."
+              : "After friction, what keeps draining you is often the unspoken second draft in your head—not the moment itself."
+          },
+          clarity: {
+            headline: ko ? "감정이 상한 것보다, 내 기준이 존중받지 못했다는 감각이 더 크게 남았을 수 있어요." : "It may be a crossed boundary—not just emotion—that feels heavy.",
+            body: ko
+              ? "갈등 뒤 오래 남는 피로는 보통 '무엇이 내 선을 넘었는지'가 아직 언어화되지 않았을 때 깊어지곤 해요."
+              : "Lingering fatigue after friction often points to a boundary that wasn't named clearly in the moment."
+          },
+          physical: {
+            headline: ko ? "관계의 피로라기보다, 이미 낮아진 체력 위에 마찰이 겹쳤을 수 있어요." : "A thinner physical buffer may have made today's friction land harder.",
+            body: ko
+              ? "몸의 여력이 떨어져 있을 때는 평소라면 가볍게 넘겼을 충돌도 두 배로 무겁게 느껴지곤 해요."
+              : "When physical reserves run thin, ordinary tension tends to echo twice as loudly."
+          },
+          transition: {
+            headline: ko ? "충돌 직후 바로 일상 모드로 돌아오려다 피로가 더 커졌을 수 있어요." : "Snapping straight back to normal after friction can cost extra energy.",
+            body: ko
+              ? "감정이 흔들린 뒤엔 일을 다시 잡기 전에 짧은 단절이 있어야 잔상이 다음 시간으로 번지지 않아요."
+              : "Without a brief disconnect after tension, emotional residue quietly taxes whatever comes next."
+          }
+        },
+        "Heavy meetings": {
+          default: {
+            headline: ko ? "일이 많아서가 아니라, 역할을 너무 자주 바꿔서 지쳤을 수 있어요." : "It may not be the hours—it's switching roles without a reset.",
+            body: ko
+              ? "연속 미팅 날의 피로는 회의 내용 자체보다, 매번 다른 맥락과 기대에 즉시 적응하는 전환 비용에서 크게 발생해요."
+              : "With back-to-back meetings, the real drain is often the hidden cost of switching contexts without a breather."
+          },
+          clarity: {
+            headline: ko ? "다른 사람의 안건에 반응하느라, 내 생각을 끝맺을 시간이 없었을 수 있어요." : "Reacting to everyone else's agenda leaves your own thoughts unfinished.",
+            body: ko
+              ? "하루 종일 대화했는데도 허전하거나 지친다면, '내 주도권으로 완결한 시간'이 빠져 있었을 가능성이 커요."
+              : "Feeling drained after talking all day often comes from having zero stretches of self-directed thinking."
+          },
+          emotional: {
+            headline: ko ? "업무량보다, 계속 표정과 톤을 맞추는 사회적 에너지 소모가 컸을 수 있어요." : "Staying socially 'on' may have cost more than the meetings themselves.",
+            body: ko
+              ? "사람들과 호흡을 맞추는 데 에너지를 많이 쓰는 사람은, 회의가 끝난 뒤 말수가 줄어드는 형태로 신호가 먼저 와요."
+              : "When you attune closely to others in calls, social fatigue often shows up quietly as a need for silence afterward."
+          },
+          physical: {
+            headline: ko ? "말하고 듣는 긴장이 쌓이며, 몸의 피로가 생각보다 일찍 올라왔을 수 있어요." : "Sustained attention across calls can drain physical stamina faster than it looks.",
+            body: ko
+              ? "앉아서 한 일이라도 연속 대면·화상 미팅은 신경계를 계속 긴장시켜 체력을 조용히 바닥내곤 해요."
+              : "Even seated, continuous calls keep your nervous system alert—quietly depleting physical reserves."
+          }
+        },
+        "Overthinking": {
+          default: {
+            headline: ko ? "아직 일어나지 않은 일에 오늘 에너지를 미리 쓰고 있었을 수 있어요." : "You may have spent today's energy rehearsing tomorrow.",
+            body: ko
+              ? "잡생각이 많은 날은 몸보다 머리가 먼저 지치면서, 실제로는 아무 일도 안 생겼는데도 하루가 유독 무겁게 느껴져요."
+              : "Overthinking quietly taxes your battery in the background—making a normal day feel heavier than your schedule."
+          },
+          emotional: {
+            headline: ko ? "생각이 복잡한 게 아니라, 불편한 감정을 머리로 통제하려다 지쳤을 수 있어요." : "It may be an unsettled feeling wearing the mask of extra thoughts.",
+            body: ko
+              ? "머릿속 시뮬레이션이 멈추지 않을 땐, 답을 몰라서라기보다 불확실한 감정을 피하고 싶은 마음이 작동할 때가 많아요."
+              : "When mental loops refuse to close, it's often discomfort with uncertainty—not a lack of logic—driving them."
+          },
+          clarity: {
+            headline: ko ? "결정이 미뤄진 항목 하나가 머릿속 백그라운드를 계속 점유하고 있었을 수 있어요." : "One deferred decision may be quietly running in the background.",
+            body: ko
+              ? "할 일이 많아서가 아니라 '아직 정하지 않은 단 한 가지'가 오늘 집중력과 에너지를 야금야금 갉아먹었을 가능성이 커요."
+              : "Mental noise often shrinks the moment a single open decision gets named, rather than solved perfectly."
+          },
+          physical: {
+            headline: ko ? "체력이 떨어지면 뇌는 위험을 과장해 잡생각을 더 크게 돌리는 편이에요." : "Lower physical energy often turns ordinary worries up in volume.",
+            body: ko
+              ? "오늘 유독 생각이 꼬리를 물었다면, 고민 자체가 커진 게 아니라 피로 때문에 브레이크가 약해졌을 수도 있어요."
+              : "When stamina dips, your brain's filter weakens—making routine doubts feel louder than they actually are."
+          }
+        },
+        "Poor sleep": {
+          default: {
+            headline: ko ? "오늘 유독 예민했다면, 성격이 아니라 버퍼가 얇아진 상태일 수 있어요." : "If everything felt louder today, it may be a thinner buffer—not a shorter fuse.",
+            body: ko
+              ? "수면이 무너진 날엔 평소엔 가볍게 넘겼을 작은 요구도 실제보다 훨씬 크게 증폭되어 들어오곤 해요."
+              : "When sleep drops, ordinary demands get amplified long before anything actually goes wrong."
+          },
+          clarity: {
+            headline: ko ? "집중이 안 된 게 아니라, 판단에 필요한 연료가 처음부터 적었던 하루예요." : "Lower focus today may be a fuel issue, not a discipline issue.",
+            body: ko
+              ? "수면이 부족한 날엔 사소한 결정에도 평소보다 훨씬 많은 인지 에너지가 빠져나가며 금방 막막해지기 쉬워요."
+              : "After poor sleep, even minor decisions cost disproportionate mental effort—making routine tasks feel oddly steep."
+          },
+          emotional: {
+            headline: ko ? "잠이 부족한 날엔 감정의 방어막이 먼저 얇아지곤 해요." : "Poor sleep often thins emotional resilience before you notice being tired.",
+            body: ko
+              ? "오늘 유독 서운하거나 날이 서 있었다면, 상황의 무게보다 수면 부족으로 마음의 완충재가 줄어든 영향일 수 있어요."
+              : "Heightened sensitivity after a short night is often a recovery signal rather than a reflection of the day itself."
+          }
+        },
+        "Workload": {
+          default: {
+            headline: ko ? "일의 난이도보다 '끝나지 않는 느낌'이 에너지를 가장 빠르게 깎았을 수 있어요." : "Volume can drain you faster than difficulty.",
+            body: ko
+              ? "할 일이 몰린 날은 실제로 처리한 양보다, 머릿속에 계속 남아 있는 미완료 목록이 숨은 피로를 키우는 경우가 많아요."
+              : "On heavy workload days, it's often the feeling of an unfinished list—not the hard work itself—that weighs most."
+          },
+          clarity: {
+            headline: ko ? "바빴던 것보다, 무엇부터 끝내야 할지 경계가 흐려진 순간에 지쳤을 수 있어요." : "Blurred priorities can feel heavier than a full plate.",
+            body: ko
+              ? "일이 쏟아질 때는 작업 자체보다 '다 중요해 보이는 압박감'이 판단 에너지를 가장 먼저 소진시키곤 해요."
+              : "When everything competes for urgency, deciding what matters next drains faster than doing the work."
+          },
+          transition: {
+            headline: ko ? "속도를 계속 올리느라, 한 일을 닫고 다음으로 넘어갈 호흡이 빠져 있었을 수 있어요." : "Pushing at one continuous speed rarely leaves room to exhale.",
+            body: ko
+              ? "업무가 몰린 날일수록 멈춤 없이 달린 시간이 길어지면서, 끝난 뒤에도 긴장이 쉽게 풀리지 않는 흐름이 생겨요."
+              : "Running nonstop through a heavy list keeps adrenaline up—making it harder to actually unwind once you stop."
+          }
+        },
+        "Low stamina": {
+          default: {
+            headline: ko ? "기분 문제가 아니라, 몸이 먼저 브레이크를 건 날일 수 있어요." : "Your body may have hit pause before your mind did.",
+            body: ko
+              ? "체력이 먼저 바닥을 보일 때 의지로 밀어붙이면, 성과보다 자기 실망감만 커지는 패턴으로 이어지기 쉬워요."
+              : "When stamina drops first, pushing harder rarely works—it's often a physical signal rather than a mood dip."
+          },
+          emotional: {
+            headline: ko ? "의욕이 떨어진 것처럼 느껴져도, 사실은 체력 고갈이 마음으로 번역된 걸 수 있어요." : "What feels like low motivation may simply be physical depletion.",
+            body: ko
+              ? "몸이 지친 날엔 별일 없어도 스스로에게 박해지거나 의욕이 사라진 듯 착각하기 쉬워요."
+              : "Physical fatigue often disguises itself as self-doubt or flatness—separating the two changes how you treat yourself."
+          },
+          transition: {
+            headline: ko ? "며칠간 누적된 피로가 오늘 한꺼번에 청구된 흐름일 수 있어요." : "Today's dip may be delayed fatigue from earlier days catching up.",
+            body: ko
+              ? "오늘 특별한 사건이 없었는데도 몸이 무거웠다면, 어제나 그제의 소모가 시차를 두고 드러난 것일지도 몰라요."
+              : "Heaviness on an otherwise ordinary day often reflects carry-over load from the last couple of days."
+          }
+        }
+      };
+      const picked = drainMatrix[topDrain]
+        ? pickAngle(drainMatrix[topDrain])
+        : {
+            headline: ko ? "오늘 에너지를 조용히 끌어내린 지점이 보여요." : "Something quietly asked a lot of you today.",
+            body: ko
+              ? `'${dLabel}'이(가) 오늘 컨디션에 뚜렷한 흔적을 남겼어요. 이 요인이 내일 흐름까지 이어지는지 함께 지켜볼게요.`
+              : `${dLabel} left a noticeable mark on today's ${score}/5 check-in. We'll watch whether its weight carries into tomorrow.`,
+            usedLens: null
+          };
       candidates.push({
-        template_id: `ctx_drain_${topDrain.toLowerCase().replace(/\s+/g, "_")}`,
-        topic_key: "drain_context",
+        template_id: `ctx_drain_${topDrain.toLowerCase().replace(/\s+/g, "_")}_${picked.usedLens || "base"}`,
+        topic_key: picked.usedLens ? `lens_${picked.usedLens}` : "drain_context",
         source_type: "drain_context",
-        source_badge: "logs",
+        source_badge: picked.usedLens ? "exploratory" : "logs",
         is_exploratory: false,
-        evidenceStrength: score <= 2 ? 0.85 : 0.62,
-        evidence_summary: `today_drain:${topDrain}`,
+        lens_blended: Boolean(picked.usedLens),
+        evidenceStrength: score <= 2 ? 0.86 : 0.62,
+        evidence_summary: `today_drain:${topDrain}:${picked.usedLens || "base"}`,
         evidence_chips: ko ? [dLabel, `오늘 ${score}/5`] : [dLabel, `Today ${score}/5`],
-        headline: ko ? "에너지를 많이 쓴 지점이 보여요." : "Something quietly asked a lot of you.",
-        body: ko
-          ? `'${dLabel}' 자체보다, 그 직후 쉬지 않고 다음 일로 넘어간 흐름이 피로를 키운 건 아닐까요?`
-          : `Around ${dLabel} (${score}/5), was it the demand itself—or moving straight to the next thing without a reset?`,
-        tip: ko
-          ? (topRec ? `'${tagLabelFn(topRec)}'이(가) 다음 날 회복까지 이어지는지 지켜볼게요.` : "부담이 컸던 일 직후 딱 5분만 전환 시간을 둬 보세요.")
-          : (topRec ? `See if ${tagLabelFn(topRec)} softens how tomorrow starts.` : "Try a 5-minute transition right after your heaviest block.")
+        headline: picked.headline,
+        body: picked.body,
+        tip: topRec
+          ? (ko ? `'${tagLabelFn(topRec)}'이(가) 다음 날 회복까지 이어지는지 지켜볼게요.` : `We'll watch if ${tagLabelFn(topRec)} softens how tomorrow starts.`)
+          : (ko ? "이 피로가 내일 아침까지 이어지는지 다음 기록에서 확인해 볼게요." : "Tomorrow's check-in will show whether this dip clears overnight.")
       });
     }
 
     if (topRec) {
       const rLabel = tagLabelFn(topRec);
+      const recMatrix = {
+        "Quiet time": {
+          default: {
+            headline: ko ? "당신에게 회복은 '무언가를 채우는 것'보다 '자극을 비우는 것'에 가까울지 몰라요." : "For you, recovery may be less about adding—and more about quieting the noise.",
+            body: ko
+              ? "혼자만의 시간 뒤 컨디션이 살아났다면, 외부 기대나 대화를 잠시 끄는 것만으로도 에너지가 차오르는 타입일 가능성이 커요."
+              : "Lifting after quiet alone time suggests that simply removing outside input—not finding stimulation—is what restores you."
+          },
+          clarity: {
+            headline: ko ? "혼자 있는 시간이 쉬는 걸 넘어, 생각을 제자리로 돌려놓는 스위치일 수 있어요." : "Solitude may be how your mind sorts itself back into focus.",
+            body: ko
+              ? "누군가와 있을 때보다 혼자 있을 때 판단이 선명해진다면, 고요함은 당신에게 휴식이자 가장 좋은 정리 도구예요."
+              : "When clarity returns in silence, alone time isn't just rest—it's your sharpest mental reset."
+          },
+          momentum: {
+            headline: ko ? "외부 속도에서 잠시 빠져나올 때 오히려 내 리듬이 살아나는 편일지 몰라요." : "Stepping out of everyone else's pace may be what restores yours.",
+            body: ko
+              ? "남들과 보폭을 맞추느라 놓쳤던 나만의 속도를 혼자만의 시간 속에서 되찾았을 가능성이 높아요."
+              : "Reclaiming even a brief stretch on your own timetable can quietly lift an entire day."
+          }
+        },
+        "Rest": {
+          default: {
+            headline: ko ? "아무것도 하지 않은 시간이 오늘 컨디션의 숨은 승부처였을지 몰라요." : "Doing nothing may have done the heaviest lifting today.",
+            body: ko
+              ? "생산적인 회복법을 따로 챙기지 않아도, 죄책감 없이 힘을 뺀 멈춤 자체가 리듬을 되살리는 타입일 가능성이 커요."
+              : "You may not need an elaborate routine—simply allowing an unhurried pause can be what genuinely resets your system."
+          },
+          physical: {
+            headline: ko ? "몸이 필요로 한 건 새로운 자극이 아니라, 말 그대로 '꺼두는 시간'이었을 거예요." : "Your system likely needed an off-switch, not another activity.",
+            body: ko
+              ? "조용한 휴식 뒤 컨디션이 안정됐다면, 에너지가 떨어질 때 억지로 기분을 띄우려 애쓰지 않는 편이 훨씬 잘 맞을 수 있어요."
+              : "Responding well to quiet rest hints that forcing yourself to 'bounce back' works worse than letting your body settle."
+          }
+        },
+        "Nature": {
+          default: {
+            headline: ko ? "일이 줄어서가 아니라, 시야가 넓어지며 숨통이 트였을 수 있어요." : "Your day didn't get easier—your perspective widened.",
+            body: ko
+              ? "잠깐 바깥 공기를 쐰 것만으로 컨디션이 달라졌다면, 실내에 갇힌 감각 자체가 생각보다 크게 에너지를 누르고 있었을지도 몰라요."
+              : "When a brief step outdoors shifts your mood, being visually boxed indoors may weigh on you more than you realize."
+          },
+          clarity: {
+            headline: ko ? "걷는 동안 몸보다 머릿속의 엉킨 생각들이 조용히 제자리를 찾았을지도 몰라요." : "Walking outdoors may have untangled your head more than your legs.",
+            body: ko
+              ? "자연이나 산책 뒤 머리가 맑아지는 사람은, 책상 앞에서 고민을 붙잡을 때보다 공간을 바꿀 때 답이 빨리 나오는 편이에요."
+              : "If outdoor air clears mental fog quickly, changing your physical setting may beat sitting still and pushing through."
+          }
+        },
+        "Exercise": {
+          default: {
+            headline: ko ? "생각으로 풀리지 않던 정체가 몸을 움직이며 단번에 깨졌을 수 있어요." : "Movement may have unlocked what thinking alone couldn't.",
+            body: ko
+              ? "운동 뒤 에너지가 올라오는 사람은, 피곤할수록 가만히 있기보다 가볍게 순환을 열어줄 때 오히려 활력이 돌아오는 편이에요."
+              : "Feeling lifted after exercise hints that when you feel stuck, gentle physical momentum restores more than passive rest."
+          },
+          emotional: {
+            headline: ko ? "몸의 긴장을 풀어내며 쌓여 있던 감정 압력까지 함께 내려갔을지 몰라요." : "Moving your body may have released tension you didn't realize you were holding.",
+            body: ko
+              ? "머릿속 찝찝함이 운동 후 가벼워졌다면, 당신의 스트레스는 생각보다 몸에 먼저 저장되는 타입일 가능성이 있어요."
+              : "When a workout clears your mood, stress may be settling into your body first—making movement a direct release valve."
+          }
+        },
+        "Warm bath": {
+          default: {
+            headline: ko ? "마음을 달래려 하기보다, 몸의 긴장을 먼저 녹일 때 풀리는 타입일지 몰라요." : "Soothing your body first may be the fastest way to quiet your mind.",
+            body: ko
+              ? "따뜻한 물에 닿는 감각 하나로 컨디션이 부드러워졌다면, 생각 정리보다 감각적 이완이 훨씬 빠른 회복 스위치일 수 있어요."
+              : "If physical warmth shifts your entire evening, sensory grounding may work faster for you than talking things through."
+          },
+          transition: {
+            headline: ko ? "따뜻한 목욕이 하루의 '일 모드'를 확실히 닫아주는 경계선 역할을 했을 수 있어요." : "Warmth may have acted as the boundary that officially closed the workday.",
+            body: ko
+              ? "하루가 끝났다는 물리적 신호를 몸에 줄 때, 비로소 머릿속 잔업도 멈추는 리듬일 가능성이 높아요."
+              : "Giving your body a clear physical transition often tells your mind it is finally safe to stand down."
+          }
+        },
+        "Coffee": {
+          default: {
+            headline: ko ? "카페인 자체보다, '잠시 멈춰 내 호흡을 챙긴 5분'이 더 컸을지도 몰라요." : "It may be the 5-minute ritual—not just the caffeine—that lifted you.",
+            body: ko
+              ? "커피 휴식이 진짜 회복으로 이어지는지, 아니면 잠깐의 각성에 그치는지 며칠간의 다음 날 기록이 흥미로운 답을 보여줄 거예요."
+              : "Over the next few logs, we'll see whether coffee leaves you steadier tomorrow or mainly gives an in-the-moment spark."
+          },
+          clarity: {
+            headline: ko ? "집중의 시동을 걸어주는 작은 의식이 오늘 흐름을 열어줬을 수 있어요." : "A small familiar ritual may be what gets your focus moving.",
+            body: ko
+              ? "거창한 동기부여보다 커피 한 잔 같은 예측 가능한 시작 신호가 뇌의 전환 속도를 높여주는 타입일지도 몰라요."
+              : "Sometimes a predictable cue like a coffee break reduces friction faster than trying to summon willpower."
+          }
+        },
+        "Sweet treat": {
+          default: {
+            headline: ko ? "작은 즉각적 보상이 오늘 무거웠던 공기를 살짝 바꿔줬을 수 있어요." : "A small immediate reward may have softened the weight of the day.",
+            body: ko
+              ? "달콤한 간식이 기분을 잠깐 전환해 준 건 분명해요. 이 효과가 내일까지 남는지, 순간의 환기인지 기록으로 구분해 볼게요."
+              : "It clearly shifted your mood in the moment—we'll watch whether that lift carries over or stays a short-term spark."
+          },
+          emotional: {
+            headline: ko ? "당분이 필요했던 게 아니라, 스스로에게 작은 허락을 내린 감각이 위로가 됐을지 몰라요." : "It may have been the small act of treating yourself—not just the sugar.",
+            body: ko
+              ? "빡빡하게 버티던 하루 중간에 작은 즐거움을 허용하는 것만으로도 긴장이 의외로 크게 풀리곤 해요."
+              : "Allowing one small, guilt-free pleasure mid-day often loosens invisible pressure faster than expected."
+          }
+        },
+        "Time with people": {
+          default: {
+            headline: ko ? "혼자 해결하려던 무게가, 가벼운 연결 속에서 자연스럽게 분산됐을 수 있어요." : "Light connection may have quietly diluted the weight of the day.",
+            body: ko
+              ? "깊은 고민 상담이 아니더라도, 사람들과 가볍게 웃고 떠든 시간이 에너지를 끌어올렸다면 사회적 온기가 중요한 연료일지 몰라요."
+              : "Even casual company—without solving any big problem—can reset perspective when you've been stuck in your own head."
+          },
+          momentum: {
+            headline: ko ? "사람들과의 리듬이 오늘 에너지의 증폭기 역할을 했을 가능성이 커요." : "Shared energy may act as a natural multiplier for your mood.",
+            body: ko
+              ? "혼자 있을 때보다 함께 있을 때 활력이 더 커지는지, 아니면 특정 사람과의 시간만 그런지 앞으로의 기록에서 선명해질 거예요."
+              : "Upcoming check-ins will help reveal whether it's social energy in general—or the right kind of company—that lifts you."
+          }
+        },
+        "Meaningful conversation": {
+          default: {
+            headline: ko ? "조언을 들어서가 아니라, 내 생각을 소리 내어 정리하며 풀렸을 수 있어요." : "Hearing yourself think out loud may have restored more than any advice.",
+            body: ko
+              ? "깊은 대화 뒤 컨디션이 좋아졌다면, 당신은 머릿속에만 담아둘 때보다 신뢰하는 사람과 언어로 꺼낼 때 명료해지는 타입일지 몰라요."
+              : "Lifting after a real conversation suggests that externalizing your thoughts with someone you trust brings clarity fast."
+          },
+          emotional: {
+            headline: ko ? "혼자 감당하지 않아도 된다는 감각이 생각보다 큰 에너지를 돌려줬을 수 있어요." : "Feeling genuinely understood restores a deeper kind of energy.",
+            body: ko
+              ? "단순한 휴식으로는 안 채워지던 허전함이, 진심 어린 대화 한 번에 채워지는 흐름일 가능성이 높아요."
+              : "When rest alone feels flat, being truly heard can recharge emotional reserves that solitude can't always reach."
+          }
+        },
+        "Small win": {
+          default: {
+            headline: ko ? "당신의 활력은 '휴식'보다 '내 손으로 하나를 끝낸 감각'에서 올라올지 몰라요." : "Your energy may rise more from agency than from resting.",
+            body: ko
+              ? "작은 성취 하나가 오늘 컨디션을 밀어 올렸다면, 막연한 부담을 줄여주는 '완료감'이 곧 핵심 회복 스위치일 가능성이 커요."
+              : "When one small win lifts your mood, a concrete sense of closure—more than passive downtime—may be what refuels you."
+          },
+          clarity: {
+            headline: ko ? "크기보다 '매듭을 지었다'는 명확함이 머릿속 소음을 줄여줬을 수 있어요." : "Closure—not scale—may be what quieted the mental noise today.",
+            body: ko
+              ? "작더라도 끝맺은 일 하나가 생길 때, 남은 일들까지 통제 가능하다는 감각이 돌아오는 패턴일지도 몰라요."
+              : "Finishing even one modest loop often restores a feeling of control that carries across the rest of the day."
+          }
+        }
+      };
+      const picked = recMatrix[topRec]
+        ? pickAngle(recMatrix[topRec])
+        : {
+            headline: ko ? "오늘 흐름을 조용히 밀어 올린 단서가 보여요." : "A quiet clue showed up in today's lift.",
+            body: ko
+              ? `'${rLabel}'이(가) 순간의 기분 전환을 넘어 내일 컨디션까지 이어지는지 며칠간 함께 살펴볼게요.`
+              : `${rLabel} showed up on a ${score}/5 day. Over the next few logs, we'll see whether its lift lasts into tomorrow.`,
+            usedLens: null
+          };
       candidates.push({
-        template_id: `ctx_rec_${topRec.toLowerCase().replace(/\s+/g, "_")}`,
-        topic_key: "recovery_context",
+        template_id: `ctx_rec_${topRec.toLowerCase().replace(/\s+/g, "_")}_${picked.usedLens || "base"}`,
+        topic_key: picked.usedLens ? `lens_${picked.usedLens}` : "recovery_context",
         source_type: "recovery_context",
-        source_badge: "logs",
+        source_badge: picked.usedLens ? "exploratory" : "logs",
         is_exploratory: false,
-        evidenceStrength: score >= 4 ? 0.76 : 0.56,
-        evidence_summary: `today_recovery:${topRec}`,
+        lens_blended: Boolean(picked.usedLens),
+        evidenceStrength: score >= 4 ? 0.84 : 0.58,
+        evidence_summary: `today_recovery:${topRec}:${picked.usedLens || "base"}`,
         evidence_chips: ko ? [rLabel, `오늘 ${score}/5`] : [rLabel, `Today ${score}/5`],
-        headline: ko ? "오늘 흐름을 받쳐준 작은 회복." : "A small reset showed up today.",
-        body: ko
-          ? `'${rLabel}'이(가) 오늘 기분만 잠깐 올렸는지, 내일 컨디션까지 이어지는지 며칠간 함께 살펴볼게요.`
-          : `${rLabel} showed up on a ${score}/5 day. Over the next few logs, we'll see whether its lift lasts into tomorrow.`,
+        headline: picked.headline,
+        body: picked.body,
         tip: ko
-          ? `'${rLabel}'을(를) 바쁜 날에도 5분 버전으로 꺼낼 수 있게 기억해 두세요.`
-          : `Keep a 5-minute version of ${rLabel} handy for busier days.`
+          ? `'${rLabel}'이(가) 좋은 날의 공통 조건인지 다음 기록에서도 확인해 볼게요.`
+          : `We'll keep checking whether ${rLabel} shows up consistently on your stronger days.`
       });
     }
 
@@ -943,29 +1517,17 @@
       evidenceStrength: 0.34,
       evidence_summary: `baseline_score:${score}`,
       evidence_chips: ko ? [`오늘 ${score}/5`, "초기 관찰"] : [`Today ${score}/5`, "Early log"],
-      headline: ko ? "오늘의 자연스러운 속도를 살펴보세요." : "Notice your natural pace.",
+      headline: ko ? "힘들이지 않고 흘러간 순간이 힌트일 수 있어요." : "What felt effortless today may be your first clue.",
       body: ko
-        ? "오늘 힘들이지 않고 흘러간 순간과 유독 에너지를 쓴 순간의 차이가 나만의 리듬을 알려주는 첫 단서예요."
-        : "Which moments felt effortless today, and which asked more of you? That gap is your first personal clue.",
+        ? "큰 사건이 없는 날일수록 평소 리듬이 그대로 드러나요. 오늘 유독 저항 없이 풀렸던 10분을 떠올려 보면 의외의 단서가 보일지도 몰라요."
+        : "Ordinary days often reveal your true baseline best—notice which 10 minutes felt strangely effortless.",
       tip: ko
-        ? "오늘 가장 편안했던 10분을 떠올려 보는 것만으로도 충분해요."
-        : "Notice one 10-minute stretch today that felt genuinely steady."
+        ? "며칠의 기록이 모이면 평범한 날과 힘든 날의 진짜 차이가 드러나요."
+        : "A few more logs will begin separating what genuinely lifts you from background noise."
     });
 
-    // 9) Optional Experimental Rhythm Exploratory Topic (Hybrid mode only, decaying weight, NEVER Day 15+)
-    const allowHybridTopic =
-      mode === "hybrid" &&
-      Boolean(useBirthdate) &&
-      readiness.wInit > 0 &&
-      Boolean(parseISODateLocal(birthDate)) &&
-      rhythmLayer;
-
-    let expTopic = null;
-    if (allowHybridTopic) {
-      const rhythm = rhythmLayer.computeRhythm(birthDate, targetDate);
-      expTopic = rhythmLayer.buildExploratoryTopic(rhythm, lang);
-      if (expTopic) candidates.push(expTopic);
-    }
+    // 9) Optional standalone Exploratory Topic (only wins if user logged zero tags / open_reflection only)
+    if (expTopic) candidates.push(expTopic);
 
     // Score & pick winning topic deterministically
     const scored = candidates.map((c) => {
@@ -979,41 +1541,20 @@
     scored.sort((a, b) => (b.finalScore - a.finalScore) || (b.rawScore - a.rawScore));
     const winner = scored[0].candidate;
 
-    // Anchor + Lens Fusion:
-    // On Day 1-4 (tier === 0) with valid hybrid expTopic:
-    // - If expTopic won, fuse a 1-line real-context anchor so it feels connected to today's log (still explicitly badged Exploratory Prompt!).
-    // - If a weak real fallback (`open_reflection` or low-strength single-tag) won, attach expTopic's concise lensQuestion & mark rhythm_exposed=true + badge='exploratory' so user always knows exploratory signal is present.
+    // Single unified observation output (NEVER glues a separate 2nd birthdate line!)
     let finalHeadline = winner.headline;
     let finalBody = winner.body;
     let finalBadge = winner.source_badge || (winner.is_exploratory ? "exploratory" : "logs");
-    let rhythmExposed = Boolean(winner.is_exploratory);
-    let rhythmBlended = false;
+    let rhythmExposed = Boolean(winner.is_exploratory || winner.lens_blended);
+    let rhythmBlended = Boolean(winner.lens_blended);
     let finalChips = Array.isArray(winner.evidence_chips) ? [...winner.evidence_chips] : [];
 
-    if (expTopic && readiness.tier === 0) {
-      if (winner.is_exploratory && latest) {
-        const anchorLine = topDrain
-          ? (ko ? `오늘 '${tagLabelFn(topDrain)}'과 함께 ${score}/5를 기록했어요. ` : `You logged ${score}/5 alongside ${tagLabelFn(topDrain)}. `)
-          : (topRec
-              ? (ko ? `오늘 '${tagLabelFn(topRec)}'과 함께 ${score}/5를 기록했어요. ` : `You logged ${score}/5 with ${tagLabelFn(topRec)}. `)
-              : (ko ? `오늘 컨디션은 ${score}/5로 기록됐어요. ` : `Today landed at ${score}/5. `));
-        finalBody = anchorLine + winner.body;
-        finalBadge = "exploratory";
-        rhythmExposed = true;
-        rhythmBlended = true;
-        finalChips = ko ? [`오늘 ${score}/5`, "베타 탐색 질문"] : [`Today ${score}/5`, "Exploratory Prompt"];
-      } else if (!winner.is_exploratory && expTopic.lensQuestion && (
-        winner.source_type === "open_reflection" ||
-        winner.source_type === "drain_context" ||
-        winner.source_type === "recovery_context" ||
-        winner.source_type === "self_belief_clue" ||
-        winner.source_type === "current_shift"
-      )) {
-        finalBody = `${winner.body}\n${expTopic.lensQuestion}`;
-        finalBadge = "exploratory";
-        rhythmExposed = true;
-        rhythmBlended = true;
-      }
+    // Only when a pure standalone expTopic won (e.g. zero tags logged), anchor it smoothly in 1 cohesive paragraph
+    if (expTopic && readiness.tier === 0 && winner.is_exploratory && latest) {
+      finalBadge = "exploratory";
+      rhythmExposed = true;
+      rhythmBlended = true;
+      finalChips = ko ? [`오늘 ${score}/5`] : [`Today ${score}/5`];
     }
 
     return {

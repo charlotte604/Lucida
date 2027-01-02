@@ -642,10 +642,10 @@ const {
   assert.equal(customDay5.day5.comparison.left.title, "Music");
   assert.equal(customDay5.day5.comparison.left.metric, "Custom", "Must never fabricate numeric score for custom free-text Self-Belief");
 
-  // Day 1-4 Birthdate Anchor+Lens Fusion MUST genuinely enrich drain_context / recovery_context observations
-  const day1Entry = [{ dateISO: "2027-01-02", emotionScale: 3, drainTags: ["Workload"], recoveryTags: ["Coffee"] }];
-  const obsWithoutDob = selectDailyObservation({
-    entries: day1Entry,
+  // Day 1-4 Birthdate Unified Angle-Matrix: single cohesive observation (no glued 2-line stack), varying by birthdate lens
+  const day1Conflict = [{ dateISO: "2027-01-02", emotionScale: 2, drainTags: ["Conflict"], recoveryTags: ["Quiet time"] }];
+  const obsNoDob = selectDailyObservation({
+    entries: day1Conflict,
     analysis: { boosters: [], triggers: [] },
     recentObservations: [],
     mode: "hybrid",
@@ -654,20 +654,31 @@ const {
     targetDate: new Date(2027, 0, 2),
     lang: "ko"
   });
-  const obsWithDob = selectDailyObservation({
-    entries: day1Entry,
+  const obsClarityDob = selectDailyObservation({
+    entries: day1Conflict,
     analysis: { boosters: [], triggers: [] },
     recentObservations: [],
     mode: "hybrid",
-    birthDate: "1991-06-04",
+    birthDate: "1995-08-19",
     useBirthdate: true,
     targetDate: new Date(2027, 0, 2),
     lang: "ko"
   });
-  assert.equal(obsWithoutDob.rhythm_blended, false);
-  assert.equal(obsWithDob.rhythm_blended, true, "Day 1 drain_context must blend exploratory lens when birthdate is set");
-  assert.equal(obsWithDob.rhythm_exposed, true);
-  assert(obsWithDob.body.length > obsWithoutDob.body.length, "Birthdate-enabled Day 1 observation must be richer than without birthdate");
+  const obsEmotDob = selectDailyObservation({
+    entries: day1Conflict,
+    analysis: { boosters: [], triggers: [] },
+    recentObservations: [],
+    mode: "hybrid",
+    birthDate: "1993-02-14",
+    useBirthdate: true,
+    targetDate: new Date(2027, 0, 2),
+    lang: "ko"
+  });
+  assert.equal(obsNoDob.rhythm_blended, false);
+  assert.equal(obsClarityDob.rhythm_blended, true, "Birthdate lens must select unified angle variant");
+  assert.equal(obsClarityDob.rhythm_exposed, true);
+  assert(!obsClarityDob.body.includes("\n"), "Unified observation must be 1 cohesive observation, not two stacked lines");
+  assert.notEqual(obsClarityDob.headline, obsEmotDob.headline, "Different birthdate cycles should surface distinct unified perspectives");
 }
 
 console.log("ALL HYBRID PERSONAL INTELLIGENCE, PROGRESSIVE DISCOVERY & YOU DECODED TESTS PASSED (1-10).");
