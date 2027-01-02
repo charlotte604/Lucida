@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Lucida — Day 1–15 Discovery UX Preview (Internal Review)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(45, 212, 191, 0.13), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 85% 30%, rgba(245, 158, 11, 0.05), transparent 60%),
+        #0b1019;
+      color: #f1f5f9;
+      margin: 0;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.88));
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .tab-pill[aria-selected="true"] {
+      background: rgba(45, 212, 191, 0.16);
+      border-color: rgba(45, 212, 191, 0.55);
+      color: #5eead4;
+      font-weight: 700;
+    }
+    .chip-active-drain {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #fda4af;
+      font-weight: 600;
+    }
+    .chip-active-rec {
+      background: rgba(45, 212, 191, 0.18);
+      border-color: rgba(45, 212, 191, 0.65);
+      color: #5eead4;
+      font-weight: 600;
+    }
+    .accent-teal-btn {
+      background: linear-gradient(135deg, #5eead4, #2dd4bf);
+      color: #042f2e;
+    }
+    .accent-teal-btn:hover { filter: brightness(1.06); }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5 min-w-0">
+
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <img src="./assets/lucida-logo-light.png" alt="Lucida" class="w-7 h-7 rounded-lg object-contain bg-white/95 p-0.5" />
+          <h1 id="hdr-title" class="text-base sm:text-lg font-bold text-white">Lucida — Day 1–15 UX Preview</h1>
+          <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/35 font-semibold">Internal Review Only</span>
+        </div>
+        <p id="hdr-sub" class="text-xs text-slate-400 mt-1">Wellness, without the guesswork. Click through Day 1 → Day 15 to test every screen live.</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-lang" type="button" class="text-xs px-3.5 py-1.5 rounded-full border border-teal-400/40 bg-slate-900/90 text-teal-300 font-semibold hover:bg-slate-800 transition">KR</button>
+      </div>
+    </header>
+
+    <!-- Stage Navigation Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1" role="tablist" aria-label="Journey stages">
+      <button type="button" role="tab" data-stage="day1" aria-selected="true" class="tab-pill text-xs px-3.5 py-2 rounded-full border border-slate-700/80 bg-slate-900/70 text-slate-300 transition">1. Day 1 · Self-Belief</button>
+      <button type="button" role="tab" data-stage="day2" aria-selected="false" class="tab-pill text-xs px-3.5 py-2 rounded-full border border-slate-700/80 bg-slate-900/70 text-slate-300 transition">2. Day 1–4 · Observation</button>
+      <button type="button" role="tab" data-stage="day5" aria-selected="false" class="tab-pill text-xs px-3.5 py-2 rounded-full border border-slate-700/80 bg-slate-900/70 text-slate-300 transition">3. Day 5 · First Discovery</button>
+      <button type="button" role="tab" data-stage="day7" aria-selected="false" class="tab-pill text-xs px-3.5 py-2 rounded-full border border-slate-700/80 bg-slate-900/70 text-slate-300 transition">4. Day 6–9 · Gentle Loop</button>
+      <button type="button" role="tab" data-stage="day10" aria-selected="false" class="tab-pill text-xs px-3.5 py-2 rounded-full border border-slate-700/80 bg-slate-900/70 text-slate-300 transition">5. Day 10 &amp; 15 · Insights</button>
+    </nav>
+
+    <!-- Live Interactive Screen -->
+    <main id="stage-root" class="space-y-4 min-w-0"></main>
+
+    <!-- Compact Review Summary (Scope / Time / Cost / Data Impact) -->
+    <details class="glass-card rounded-2xl p-4 sm:p-5">
+      <summary id="plan-summary-title" class="cursor-pointer text-xs font-bold text-teal-300 select-none">
+        Implementation Scope · Time · $0 Cost · Existing Data Impact ▾
+      </summary>
+      <div id="plan-summary-body" class="mt-3 pt-3 border-t border-slate-800 space-y-2.5 text-xs text-slate-300 leading-relaxed"></div>
+    </details>
+
+    <!-- Footer -->
+    <footer class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span id="ftr-note">Preview only — production app (app.html) has not been modified yet.</span>
+      <span id="ftr-belief" class="font-mono text-slate-400"></span>
+    </footer>
+  </div>
+
+  <script>
+    const DRAINS = [
+      { id: 'Heavy meetings', ko: '연속 미팅' },
+      { id: 'Overthinking', ko: '잡생각' },
+      { id: 'Workload', ko: '업무 과부하' },
+      { id: 'Poor sleep', ko: '수면 부족' },
+      { id: 'Conflict', ko: '갈등·트러블' },
+      { id: 'Low stamina', ko: '체력 저하' }
+    ];
+    const RECOVERIES = [
+      { id: 'Coffee', ko: '커피 휴식' },
+      { id: 'Nature', ko: '자연·산책' },
+      { id: 'Exercise', ko: '운동' },
+      { id: 'Warm bath', ko: '따뜻한 목욕' },
+      { id: 'Sweet treat', ko: '달콤한 간식' },
+      { id: 'Time with people', ko: '사람들과 시간' },
+      { id: 'Meaningful conversation', ko: '깊은 대화' },
+      { id: 'Small win', ko: '작은 성취' }
+    ];
+
+    const state = {
+      lang: 'en',
+      stage: 'day1',
+      beliefDrain: 'Workload',
+      beliefRecovery: 'Coffee',
+      beliefSaved: false,
+      beliefSkipped: false,
+      obsSourceMode: 'logs',
+      obsFeedback: null,
+      day5EvidenceMode: 'sufficient',
+      ahaChoice: null,
+      tryChoice: null,
+      loopPerformed: null,
+      loopUseful: null,
+      milestoneTab: 'day10'
+    };
+
+    function labelDrain(id) {
+      const f = DRAINS.find(d => d.id === id);
+      return !f ? id : (state.lang === 'ko' ? f.ko : f.id);
+    }
+    function labelRec(id) {
+      const f = RECOVERIES.find(r => r.id === id);
+      return !f ? id : (state.lang === 'ko' ? f.ko : f.id);
+    }
+    function pickAlternativeRec(belief) {
+      return belief === 'Nature' ? 'Exercise' : 'Nature';
+    }
+
+    function updateChrome() {
+      const ko = state.lang === 'ko';
+      document.getElementById('btn-lang').textContent = ko ? 'EN' : 'KR';
+      document.getElementById('hdr-title').textContent = ko
+        ? 'Lucida — Day 1–15 개선 화면 프리뷰'
+        : 'Lucida — Day 1–15 Interactive UX Preview';
+      document.getElementById('hdr-sub').textContent = ko
+        ? 'Wellness, without the guesswork. 탭을 눌러 Day 1부터 Day 15까지 실제 흐름을 직접 클릭해 보세요.'
+        : 'Wellness, without the guesswork. Click through Day 1 → Day 15 to test every proposed screen.';
+      document.getElementById('ftr-note').textContent = ko
+        ? '내부 검토용 임시 프리뷰입니다 — 실제 서비스(app.html)는 최종 승인 전까지 변경되지 않습니다.'
+        : 'Internal review preview — production app (app.html) stays untouched until final approval.';
+
+      const tabLabels = ko
+        ? ['1. Day 1 · 내 예상(Self-Belief)', '2. Day 1–4 · 오늘의 관찰', '3. Day 5 · 첫 번째 발견', '4. Day 6–9 · 자연스러운 루프', '5. Day 10 & 15 · 인사이트']
+        : ['1. Day 1 · Self-Belief', '2. Day 1–4 · Observation', '3. Day 5 · First Discovery', '4. Day 6–9 · Gentle Loop', '5. Day 10 & 15 · Insights'];
+      document.querySelectorAll('[role="tab"]').forEach((btn, i) => {
+        btn.textContent = tabLabels[i];
+        btn.setAttribute('aria-selected', btn.dataset.stage === state.stage ? 'true' : 'false');
+      });
+
+      const ftrBelief = document.getElementById('ftr-belief');
+      if (state.beliefSkipped) {
+        ftrBelief.textContent = ko ? 'Self-Belief: 건너뜀' : 'Self-Belief: Skipped';
+      } else {
+        ftrBelief.textContent = ko
+          ? `내 예상: 소모=${labelDrain(state.beliefDrain)} · 회복=${labelRec(state.beliefRecovery)}`
+          : `Self-Belief: Drain=${state.beliefDrain} · Recovery=${state.beliefRecovery}`;
+      }
+
+      document.getElementById('plan-summary-title').textContent = ko
+        ? '변경 범위 · 예상 개발 시간 · 비용($0) · 기존 데이터 영향 요약 ▾'
+        : 'Implementation Scope · Est. Effort · Cost ($0) · Existing Data Impact ▾';
+      document.getElementById('plan-summary-body').innerHTML = ko
+        ? `
+          <p><strong class="text-white">변경 파일 (3개):</strong> <code>experimental-rhythm.js</code> (분석/관찰 엔진), <code>app.html</code> (기존 10초 체크인·디자인 유지), <code>tests/test-hybrid-intelligence.js</code>.</p>
+          <p><strong class="text-white">우선순위 &amp; 예상 시간:</strong> P0 (Self-Belief · 관찰 연속성/출처 분리 · Day 5 4종 발견 · A-ha 3버튼) 약 2~3시간 / P1 (Day 6–9 자연스러운 Closed Loop · Day 10/15 Context Split) 약 2시간.</p>
+          <p><strong class="text-white">비용 &amp; 기존 데이터 영향:</strong> 추가 비용 <strong class="text-teal-300">$0</strong> (추가 Write/LLM 호출/보안 규칙 변경 없음). 기존 베타 사용자 데이터 100% 하위 호환(기존 체크인·랜딩·UTM·GA4·1-클릭 로그인 무영향).</p>
+        `
+        : `
+          <p><strong class="text-white">Files Touched (3):</strong> <code>experimental-rhythm.js</code> (discovery &amp; continuity engine), <code>app.html</code> (10-sec check-in &amp; Dark/Teal design preserved), <code>tests/test-hybrid-intelligence.js</code>.</p>
+          <p><strong class="text-white">Scope &amp; Effort:</strong> P0 (Self-Belief · Observation continuity/source separation · Day 5 discovery · A-ha 3-way metric) ~2–3h / P1 (Day 6–9 gentle Closed Loop · Day 10/15 Context Split) ~2h.</p>
+          <p><strong class="text-white">Cost &amp; Compatibility:</strong> <strong class="text-teal-300">$0 extra cost</strong> (no extra Firestore writes, no paid LLM calls, no security rule changes). 100% backward-compatible with existing beta tester records.</p>
+        `;
+    }
+
+    function renderDay1() {
+      const ko = state.lang === 'ko';
+      return `
+        <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-400/30">
+              ${ko ? 'Day 1 첫 체크인 직후 · 1회성 (선택)' : 'Right after Day 1 check-in · One-time (Optional)'}
+            </span>
+            <span class="text-xs text-slate-400">${ko ? '10초 체크인 화면은 그대로 유지' : '10-sec check-in stays untouched'}</span>
+          </div>
+
+          <div>
+            <h2 class="text-lg font-bold text-white">${ko ? '당신이 알고 있는 나부터 시작해요.' : 'Start with what you already think works.'}</h2>
+            <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+              ${ko
+                ? '평소 나를 지치게 하거나 회복시켜 준다고 생각하는 것을 골라두면, Day 5부터 실제 기록과 비교해 드릴게요. 언제든 건너뛸 수 있어요.'
+                : "Share what you currently think drains or restores you — we'll gently compare it with your real check-ins starting at Day 5. Completely optional."}
+            </p>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <p class="text-xs font-semibold text-slate-200">
+              ${ko ? '1. 나를 가장 지치게 한다고 생각하는 것 (1개 선택)' : '1. What do you think drains you most? (Pick 1)'}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              ${DRAINS.map(d => `
+                <button type="button" data-pick-drain="${d.id}" class="text-xs px-3 py-1.5 rounded-full border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-rose-400/50 transition ${(!state.beliefSkipped && state.beliefDrain === d.id) ? 'chip-active-drain' : ''}">
+                  ${ko ? d.ko : d.id}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <p class="text-xs font-semibold text-slate-200">
+              ${ko ? '2. 나를 가장 잘 회복시킨다고 생각하는 것 (1개 선택)' : '2. What usually helps you recover best? (Pick 1)'}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              ${RECOVERIES.map(r => `
+                <button type="button" data-pick-rec="${r.id}" class="text-xs px-3 py-1.5 rounded-full border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-teal-400/50 transition ${(!state.beliefSkipped && state.beliefRecovery === r.id) ? 'chip-active-rec' : ''}">
+                  ${ko ? r.ko : r.id}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-200">${ko ? '생년월일 (선택 · 기존 베타 탐색 설정)' : 'Date of birth (Optional · Beta exploration)'}</p>
+              <p class="text-xs text-slate-400 mt-0.5">${ko ? '기존 1회성 선택 카드와 자연스럽게 유지 · Settings에서도 언제든 ON/OFF' : 'Remains optional; can be toggled anytime in Settings'}</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-900 text-teal-300">${ko ? '년 · 월 · 일' : 'Month · Day · Year'}</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="btn-save-belief" type="button" class="accent-teal-btn text-xs font-bold px-5 py-2.5 rounded-xl transition">
+              ${ko ? '저장하고 Day 5 비교 준비하기 →' : 'Save & compare at Day 5 →'}
+            </button>
+            <button id="btn-skip-belief" type="button" class="text-xs font-medium px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900/80 text-slate-300 hover:text-white transition">
+              ${ko ? '건너뛰기 (Maybe later)' : 'Maybe later'}
+            </button>
+          </div>
+
+          ${state.beliefSaved ? `
+            <div class="rounded-xl p-3.5 text-xs font-medium bg-teal-500/15 text-teal-200 border border-teal-400/35">
+              ${ko
+                ? `저장됨! 이제 '3. Day 5 · 첫 번째 발견' 탭을 눌러 '${labelRec(state.beliefRecovery)}' 예상과 실제 기록이 어떻게 비교되는지 확인해 보세요.`
+                : `Saved! Click '3. Day 5 · First Discovery' to see how your '${state.beliefRecovery}' expectation compares with observed logs.`}
+            </div>
+          ` : state.beliefSkipped ? `
+            <div class="rounded-xl p-3.5 text-xs text-slate-300 border border-slate-700 bg-slate-900/70">
+              ${ko
+                ? '건너뛰었어요! 미입력 시에도 모든 기능은 동일하게 작동하며, Day 5에서는 예상 비교 없이 실제 기록 기반 발견을 보여줍니다.'
+                : 'Skipped! Full experience stays intact — Day 5 will focus purely on observed patterns without forcing a comparison.'}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderDay2() {
+      const ko = state.lang === 'ko';
+      const isLogs = state.obsSourceMode === 'logs';
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-slate-400">${ko ? '출처 구분 비교해 보기:' : 'Compare observation source types:'}</p>
+          <div class="inline-flex rounded-xl border border-slate-700 bg-slate-900/80 p-1 gap-1">
+            <button type="button" data-obs-mode="logs" class="text-xs px-3 py-1.5 rounded-lg transition ${isLogs ? 'accent-teal-btn font-bold' : 'text-slate-400 hover:text-white'}">
+              ${ko ? '실제 기록 기반 (우선)' : 'From Your Logs (Priority)'}
+            </button>
+            <button type="button" data-obs-mode="exploratory" class="text-xs px-3 py-1.5 rounded-lg transition ${!isLogs ? 'bg-amber-500/20 text-amber-300 font-bold' : 'text-slate-400 hover:text-white'}">
+              ${ko ? '탐색 질문 (근거 얇을 때)' : 'Exploratory Prompt (Thin Data)'}
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-white">${ko ? '오늘의 관찰' : "Today's Observation"}</span>
+              ${isLogs ? `
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-400/30">
+                  ${ko ? '내 기록 기반 · From Your Logs' : 'From Your Logs'}
+                </span>
+              ` : `
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                  ${ko ? '탐색 질문 · Exploratory Prompt' : 'Exploratory Prompt'}
+                </span>
+              `}
+            </div>
+            <span class="text-xs text-slate-400">Day 3 of 15 · 3 ${ko ? '회 체크인' : 'check-ins'}</span>
+          </div>
+
+          ${isLogs ? `
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950/70 text-slate-300">${ko ? '어제 4/5 → 오늘 2/5' : 'Yesterday 4/5 → Today 2/5'}</span>
+              <span class="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950/70 text-slate-300">${ko ? '어제 메모 반영: "오후 미팅 연속"' : 'Linked memo: "back-to-back calls"'}</span>
+              <span class="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950/70 text-teal-300">${ko ? '이전 피드백 반영됨' : 'Adapted from prior feedback'}</span>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-base font-bold text-white">
+                ${ko ? '어제 적으신 "오후 미팅 연속" 흐름이 오늘까지 이어진 것 같아요.' : 'Yesterday’s "back-to-back calls" may have carried into today.'}
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                ${ko
+                  ? '어제 체크인에서 회복 행동 없이 마무리한 뒤 오늘 컨디션이 4점에서 2점으로 내려왔어요. 오늘 일 자체가 많아서라기보다, 어제 쌓인 전환 피로가 덜 풀린 상태는 아닐까요?'
+                  : 'After finishing yesterday without a recovery reset, today dropped from 4/5 to 2/5. Rather than today’s workload alone, could leftover switching fatigue from yesterday still be lingering?'}
+              </p>
+            </div>
+          ` : `
+            <div class="space-y-2">
+              <h3 class="text-base font-bold text-white">
+                ${ko ? '오늘의 자연스러운 속도를 가볍게 살펴볼까요?' : 'A gentle question to notice today.'}
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                ${ko
+                  ? '아직 기록이 쌓이는 초반이라 확정된 패턴은 아니지만, 오늘 하루 중 에너지가 유독 쉽게 빠지는 순간과 의외로 편안했던 10분이 언제였는지 한 번만 눈여겨보세요.'
+                  : 'It’s still early to draw conclusions from your logs yet — today, simply notice which moments felt surprisingly steady and which ones quietly asked more of you.'}
+              </p>
+              <p class="text-xs text-slate-400 italic">
+                ${ko ? '※ 초기 탐색 질문은 검증된 상태 예측이 아니며, 기록이 쌓일수록 실제 데이터 관찰로 자연스럽게 대체됩니다.' : 'Note: Exploratory prompts are reflection topics, not validated predictions, and step back as your logs grow.'}
+              </p>
+            </div>
+          `}
+
+          ${!state.obsFeedback ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <button type="button" data-obs-fb="match" class="accent-teal-btn py-2.5 px-3 rounded-xl text-xs font-bold transition">
+                ${ko ? '제 이야기 같아요.' : 'That sounds like me.'}
+              </button>
+              <button type="button" data-obs-fb="miss" class="py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-xs font-medium text-slate-200 transition">
+                ${ko ? '조금 다른 것 같아요.' : 'Not quite.'}
+              </button>
+            </div>
+          ` : `
+            <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-medium ${state.obsFeedback === 'match' ? 'text-teal-300' : 'text-amber-300'}">
+                ${state.obsFeedback === 'match'
+                  ? (ko ? '기억해 둘게요! 내일 체크인에서 오늘 흐름이 어떻게 달라졌는지 이어서 살펴볼게요.' : "Noted — tomorrow's observation will build on this.")
+                  : (ko ? '알려주셔서 감사해요. 내일은 다른 각도의 관찰을 준비할게요.' : "Got it — we'll adjust tomorrow's lens.")}
+              </p>
+              <button type="button" data-obs-fb="reset" class="text-xs underline text-slate-400 hover:text-white">${ko ? '다시 테스트' : 'Reset'}</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderDay5() {
+      const ko = state.lang === 'ko';
+      const altRec = pickAlternativeRec(state.beliefRecovery);
+      const isSufficient = state.day5EvidenceMode === 'sufficient';
+      const showBeliefGap = !state.beliefSkipped && isSufficient;
+
+      return `
+        <div class="glass-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-white">Day 6 of 15 · 5 ${ko ? '회 체크인 완료' : 'Check-ins Completed'}</span>
+            <span class="text-slate-400">${ko ? 'Day 4 미기록 = 빈칸(null) 유지' : 'Day 4 skipped = kept blank (null)'}</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5 text-center text-xs">
+            ${[
+              { d: 'D1', v: '3/5', ok: true },
+              { d: 'D2', v: '2/5', ok: true },
+              { d: 'D3', v: '4/5', ok: true },
+              { d: 'D4', v: '—', ok: false },
+              { d: 'D5', v: '2/5', ok: true },
+              { d: 'D6', v: '4/5', ok: true }
+            ].map(item => `
+              <div class="rounded-xl py-2 border ${item.ok ? 'border-slate-700 bg-slate-950/70' : 'border-dashed border-slate-700/70 opacity-50'}">
+                <div class="text-slate-400">${item.d}</div>
+                <div class="font-bold mt-0.5 ${item.ok ? 'text-teal-300' : 'text-slate-500'}">${item.v}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-400">${ko ? '데이터 근거 상태 미리보기:' : 'Preview evidence guardrail:'}</span>
+          <div class="inline-flex rounded-xl border border-slate-700 bg-slate-900/80 p-1 gap-1">
+            <button type="button" data-ev-mode="sufficient" class="text-xs px-3 py-1.5 rounded-lg ${isSufficient ? 'accent-teal-btn font-bold' : 'text-slate-400'}">
+              ${ko ? '충분한 근거 있음' : 'Sufficient Evidence'}
+            </button>
+            <button type="button" data-ev-mode="insufficient" class="text-xs px-3 py-1.5 rounded-lg ${!isSufficient ? 'bg-amber-500/20 text-amber-300 font-bold' : 'text-slate-400'}">
+              ${ko ? '근거 부족 시 (억지 생성 방지)' : 'Thin Evidence (Honest Guardrail)'}
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4 border-teal-400/40">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wide text-teal-300">
+              ${ko ? 'Your First Discovery · 눈여겨볼 만한 단서' : 'Your First Discovery · Something worth noticing'}
+            </span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full border border-slate-700 bg-slate-900 text-slate-300">
+              ${ko ? '100% 실제 기록' : '100% Your Logs'}
+            </span>
+          </div>
+
+          ${isSufficient ? `
+            ${showBeliefGap ? `
+              <div class="rounded-xl border border-slate-700/80 bg-slate-950/70 p-4 space-y-1.5">
+                <p class="text-xs font-semibold text-amber-300">${ko ? '내 예상 vs 실제 5일 기록 비교' : 'What you expected vs. what showed up'}</p>
+                <p class="text-sm sm:text-base font-bold text-white leading-snug">
+                  ${ko
+                    ? `처음엔 '${labelRec(state.beliefRecovery)}'이 가장 도움 될 거라 예상했지만, 실제 기록에선 '${labelRec(altRec)}'이 다음 날 반등이 더 컸어요.`
+                    : `You expected ${state.beliefRecovery} to help most, yet ${altRec} was followed by a stronger next-day rebound in your first 5 check-ins.`}
+                </p>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  ${ko
+                    ? `'${labelRec(state.beliefRecovery)}'을 고른 날은 당일엔 무난했지만(평균 3.5) 다음 날 변화가 -0.2였고, '${labelRec(altRec)}'이 있던 날은 다음 날 평균 +1.3 반등했습니다. 아직 5일간의 초기 단서이지만 눈여겨볼 만해요.`
+                    : `${state.beliefRecovery} days felt fine same-day (3.5/5) but dipped slightly the next day (-0.2), while ${altRec} days were followed by a +1.3 next-day lift. Early signal across 5 check-ins — worth noticing.`}
+                </p>
+              </div>
+            ` : `
+              <div class="rounded-xl border border-slate-700/80 bg-slate-950/70 p-4 space-y-1.5">
+                <p class="text-xs font-semibold text-teal-300">${ko ? '다음 날 잔여 피로 단서 (Carryover)' : 'Next-day carryover clue'}</p>
+                <p class="text-sm sm:text-base font-bold text-white">
+                  ${ko
+                    ? '회복 없이 버틴 날의 피로가 다음 날까지 이어지는 경향이 보여요.'
+                    : 'Tough days without a short reset seemed to carry into the following day.'}
+                </p>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  ${ko
+                    ? "회복 행동 없이('없었음') 넘긴 다음 날은 평균 2.3점에 머물렀고, 짧은 회복이라도 있었던 날의 다음 날은 평균 +1.5 반등했어요."
+                    : 'Days logged with no recovery stayed low the next day (avg 2.3), whereas days with even one brief reset rebounded by +1.5.'}
+                </p>
+              </div>
+            `}
+
+            <!-- A-ha Moment 3-Way Measurement -->
+            <div class="space-y-2 pt-1">
+              <p class="text-xs font-semibold text-slate-200">${ko ? '이 관찰이 어떻게 느껴지나요?' : 'How does this observation land?'}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button type="button" data-aha="new" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${state.ahaChoice === 'new' ? 'accent-teal-btn border-transparent font-bold' : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-teal-400/50'}">
+                  ${ko ? '새롭게 알게 됐어요' : 'This is new to me.'}
+                </button>
+                <button type="button" data-aha="known" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${state.ahaChoice === 'known' ? 'bg-amber-500/20 text-amber-300 border-amber-400/50 font-bold' : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-amber-400/50'}">
+                  ${ko ? '이미 알고 있던 거예요' : 'I already knew this.'}
+                </button>
+                <button type="button" data-aha="off" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${state.ahaChoice === 'off' ? 'bg-rose-500/20 text-rose-300 border-rose-400/50 font-bold' : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-rose-400/50'}">
+                  ${ko ? '저랑은 좀 다른 것 같아요' : "This doesn't feel like me."}
+                </button>
+              </div>
+              ${state.ahaChoice ? `
+                <div class="rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-xs text-slate-300">
+                  ${state.ahaChoice === 'new'
+                    ? (ko ? '📊 A-ha 지표 기록됨: 정확성(Accuracy) = Yes · 새로움(A-ha Moment) = Yes' : '📊 Logged: Accuracy = Yes · Novelty (A-ha Moment) = Yes')
+                    : state.ahaChoice === 'known'
+                    ? (ko ? '📊 A-ha 지표 기록됨: 정확성(Accuracy) = Yes · 새로움(A-ha Moment) = No (이미 인지)' : '📊 Logged: Accuracy = Yes · Novelty (A-ha Moment) = No')
+                    : (ko ? '📊 A-ha 지표 기록됨: 정확성(Accuracy) = No → 이 단서는 제외하고 다른 패턴을 탐색합니다' : '📊 Logged: Accuracy = No → Dismissed; Lucida will look elsewhere')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Something to try -->
+            <div class="rounded-xl border border-slate-700/80 bg-slate-950/60 p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-300">${ko ? '가볍게 해볼 만한 것 · Something to try' : 'Something to try (Optional)'}</span>
+                <span class="text-xs text-slate-400">${ko ? '과제 아님 · 선택' : 'No pressure'}</span>
+              </div>
+              <p class="text-xs text-slate-200 leading-relaxed">
+                ${ko
+                  ? `다음에 '${labelDrain(state.beliefDrain)}'처럼 지치는 날이 오면, 짧게 5분만 '${labelRec(altRec)}'을 끼워 넣어 보고 내일 컨디션이 다른지 가볍게 살펴보세요.`
+                  : `Next time a heavy day shows up, you might try a brief 5-minute ${altRec} reset and simply notice how the following day feels.`}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-try="maybe" class="text-xs px-3.5 py-2 rounded-xl font-semibold border transition ${state.tryChoice === 'maybe' ? 'accent-teal-btn border-transparent' : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-teal-400/50'}">
+                  ${ko ? '기회 되면 해볼게요' : 'I might try this'}
+                </button>
+                <button type="button" data-try="not_today" class="text-xs px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-400 hover:text-white">
+                  ${ko ? '지금은 패스할게요' : 'Not right now'}
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-4 space-y-2">
+              <p class="text-sm font-bold text-white">
+                ${ko ? '아직 뚜렷한 차이를 말하기엔 기록의 편차가 적어요.' : 'Not enough contrast in your logs yet to call a clear difference.'}
+              </p>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                ${ko
+                  ? '5번 모두 비슷한 점수(3/5)로 기록되어 억지로 패턴이나 예상과의 차이를 만들어내지 않았어요. 조금 더 다른 하루가 쌓이면 그때 첫 단서를 보여드릴게요.'
+                  : "All 5 check-ins sat close together (3/5), so Lucida won't invent a gap or force a pattern. As a few more varied days come in, your first real clue will surface naturally."}
+              </p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderDay7() {
+      const ko = state.lang === 'ko';
+      const altRec = pickAlternativeRec(state.beliefRecovery);
+      return `
+        <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-teal-300">
+              ${ko ? 'Day 6–9 · 자연스러운 결과 돌아보기 (Closed Loop)' : 'Day 6–9 · Natural Follow-up (Closed Loop)'}
+            </span>
+            <span class="text-xs text-slate-400">${ko ? '수락 ≠ 실제 수행 구분' : 'Separates intent vs. action'}</span>
+          </div>
+
+          <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-4 space-y-3">
+            <p class="text-xs text-slate-400">
+              ${ko ? '어제 체크인 후 가볍게 챙겨볼 만한 것으로 골랐던 항목이에요:' : 'You noted this as something you might try yesterday:'}
+            </p>
+            <p class="text-sm font-bold text-white">
+              ${ko
+                ? `어제 '${labelRec(altRec)}'을 실제로 해보실 여유가 있었나요?`
+                : `Did you end up getting a chance to try ${altRec} yesterday?`}
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-loop-act="tried" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${state.loopPerformed === 'tried' ? 'accent-teal-btn border-transparent font-bold' : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-teal-400/50'}">
+                ${ko ? '네, 해봤어요' : 'Yes, I tried it'}
+              </button>
+              <button type="button" data-loop-act="skipped" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${state.loopPerformed === 'skipped' ? 'bg-slate-700 text-white border-slate-500 font-bold' : 'border-slate-700 bg-slate-900 text-slate-300'}">
+                ${ko ? '못 해봤어요 (괜찮아요)' : "Didn't get to it"}
+              </button>
+            </div>
+          </div>
+
+          ${state.loopPerformed === 'tried' ? `
+            <div class="rounded-xl border border-teal-400/40 bg-teal-500/10 p-4 space-y-3">
+              <p class="text-xs font-semibold text-teal-300">${ko ? '오늘의 변화 함께 보기 (인과 단정 없음)' : 'Noticing today together (Non-causal)'}</p>
+              <p class="text-sm font-bold text-white">
+                ${ko ? '어제 2/5에서 오늘 4/5로 한결 가벼워졌어요.' : 'Today moved from 2/5 yesterday to 4/5.'}
+              </p>
+              <p class="text-xs text-slate-200 leading-relaxed">
+                ${ko
+                  ? `어제 해보신 '${labelRec(altRec)}' 덕분이라고 단정할 수는 없지만, 이런 기록이 2~3번 모이면 Day 10 'What Works for You'에서 진짜 나에게 맞는 흐름인지 훨씬 또렷해져요.`
+                  : `We can't assume ${altRec} alone caused the shift — today may also have been lighter. Seeing this once or twice more will clarify whether it reliably works for you by Day 10.`}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-loop-use="helpful" class="text-xs px-3.5 py-2 rounded-xl border transition ${state.loopUseful === 'helpful' ? 'accent-teal-btn border-transparent font-bold' : 'border-slate-700 bg-slate-900 text-slate-200'}">
+                  ${ko ? '도움이 된 느낌이에요' : 'Felt helpful'}
+                </button>
+                <button type="button" data-loop-use="unsure" class="text-xs px-3.5 py-2 rounded-xl border transition ${state.loopUseful === 'unsure' ? 'bg-amber-500/20 text-amber-300 border-amber-400/40 font-bold' : 'border-slate-700 bg-slate-900 text-slate-300'}">
+                  ${ko ? '아직은 잘 모르겠어요' : 'Hard to tell'}
+                </button>
+              </div>
+            </div>
+          ` : state.loopPerformed === 'skipped' ? `
+            <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-4">
+              <p class="text-xs text-slate-300 leading-relaxed">
+                ${ko
+                  ? '전혀 괜찮아요 — 억지로 챙겨야 하는 과제가 아니에요. 못 해본 날의 다음 날 컨디션 기록도 똑같이 소중한 비교 기준이 됩니다.'
+                  : "Totally fine — there's no checklist to complete. Days you don't try it give just as useful a baseline for understanding your natural rhythm."}
+              </p>
+            </div>
+          ` : `
+            <p class="text-xs text-slate-400 text-center py-2">
+              ${ko ? '위 버튼을 눌러 실제 수행 여부에 따라 Lucida가 어떻게 반응하는지 확인해 보세요.' : 'Click an option above to see how Lucida responds without pressuring the user.'}
+            </p>
+          `}
+        </div>
+      `;
+    }
+
+    function renderDay10And15() {
+      const ko = state.lang === 'ko';
+      const is10 = state.milestoneTab === 'day10';
+      const altRec = pickAlternativeRec(state.beliefRecovery);
+      return `
+        <div class="inline-flex rounded-xl border border-slate-700 bg-slate-900/80 p-1 gap-1">
+          <button type="button" data-ms-tab="day10" class="text-xs px-3.5 py-1.5 rounded-lg ${is10 ? 'accent-teal-btn font-bold' : 'text-slate-400'}">
+            Day 10 · What Works for You
+          </button>
+          <button type="button" data-ms-tab="day15" class="text-xs px-3.5 py-1.5 rounded-lg ${!is10 ? 'accent-teal-btn font-bold' : 'text-slate-400'}">
+            Day 15 · Your Personal Insights
+          </button>
+        </div>
+
+        ${is10 ? `
+          <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-teal-300">What Works for You · What you've learned</span>
+              <span class="text-xs text-slate-400">Day 12 of 15 · 10 ${ko ? '회 체크인' : 'check-ins'}</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-4 space-y-1.5">
+                <span class="text-xs font-semibold text-teal-300">${ko ? '실제로 효과를 본 회복' : 'Repeatedly linked with rebound'}</span>
+                <p class="text-sm font-bold text-white">${labelRec(altRec)}</p>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  ${ko
+                    ? `시도한 3번 중 3번 모두 다음 날 컨디션이 올라갔어요(평균 +1.2). 특히 '${labelDrain(state.beliefDrain)}'이 있던 날 더 또렷했습니다.`
+                    : `Followed by a next-day lift on 3 of 3 logged days (avg +1.2), especially alongside ${state.beliefDrain}.`}
+                </p>
+              </div>
+              <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-4 space-y-1.5">
+                <span class="text-xs font-semibold text-amber-300">${ko ? '상황에 따라 달랐던 행동 (Context Split)' : 'Context-dependent response'}</span>
+                <p class="text-sm font-bold text-white">${labelRec(state.beliefRecovery)}</p>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  ${ko
+                    ? '보통 날(4/5)엔 기분 유지에 잘 맞았지만, 크게 지친 날(≤2/5)엔 다음 날 회복으로 이어지지 않았어요.'
+                    : 'Helped steady already-good days (4/5), but rarely lifted energy after heavier low-energy days (≤2/5).'}
+                </p>
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4 border-teal-400/40">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-teal-300">Your Personal Insights · 15-Day Discovery</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full border border-slate-700 bg-slate-900 text-slate-300">
+                ${ko ? '초기 탐색 신호 0% · 100% 실제 기록' : '0% Exploratory · 100% Your Logs'}
+              </span>
+            </div>
+
+            <div class="space-y-3">
+              <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-4 space-y-1.5">
+                <p class="text-xs font-semibold text-amber-300">${ko ? '15일간 발견한 가장 큰 차이 (Self-Belief vs. Reality)' : 'Biggest Surprise vs. Day 1 Expectation'}</p>
+                <p class="text-sm sm:text-base font-bold text-white leading-snug">
+                  ${state.beliefSkipped
+                    ? (ko ? '15일 동안 가장 일관된 회복 흐름은 신체·공간 전환이었어요.' : 'Across 15 check-ins, physical/outdoor resets were your steadiest anchor.')
+                    : (ko
+                        ? `처음 예상했던 '${labelRec(state.beliefRecovery)}'보다 '${labelRec(altRec)}'이 실제 다음 날 회복력이 2배 이상 뚜렷했어요.`
+                        : `While you started expecting ${state.beliefRecovery} to help most, ${altRec} showed over 2x stronger next-day recovery in your logs.`)}
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-4 space-y-1">
+                  <p class="text-xs font-semibold text-teal-300">${ko ? '회복 탄력성 (Carryover)' : 'Recovery Resilience'}</p>
+                  <p class="text-xs text-slate-300 leading-relaxed">
+                    ${ko
+                      ? '짧은 회복을 챙긴 날은 다음 날 평균 +1.3 반등했고, 그냥 버틴 날은 다음 날까지 낮게 유지되는 경향이 확인됐어요.'
+                      : 'Days with a small reset rebounded +1.3 the next day; days pushed through with no reset tended to stay low.'}
+                  </p>
+                </div>
+                <div class="rounded-xl border border-slate-700 bg-slate-950/70 p-4 space-y-1">
+                  <p class="text-xs font-semibold text-slate-200">${ko ? '정직한 데이터 메모' : 'Data Honesty Note'}</p>
+                  <p class="text-xs text-slate-400 leading-relaxed">
+                    ${ko
+                      ? '기록하지 않은 2일은 빈칸으로 제외했고, 표본이 2회 미만인 태그는 결론에서 뺐습니다.'
+                      : '2 skipped days were left blank (never imputed), and tags logged fewer than twice were excluded from conclusions.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `}
+      `;
+    }
+
+    function render() {
+      updateChrome();
+      const root = document.getElementById('stage-root');
+      if (state.stage === 'day1') root.innerHTML = renderDay1();
+      else if (state.stage === 'day2') root.innerHTML = renderDay2();
+      else if (state.stage === 'day5') root.innerHTML = renderDay5();
+      else if (state.stage === 'day7') root.innerHTML = renderDay7();
+      else root.innerHTML = renderDay10And15();
+      bindStageHandlers();
+    }
+
+    function bindStageHandlers() {
+      document.querySelectorAll('[data-pick-drain]').forEach(btn => {
+        btn.addEventListener('click', () => { state.beliefDrain = btn.dataset.pickDrain; state.beliefSkipped = false; state.beliefSaved = false; render(); });
+      });
+      document.querySelectorAll('[data-pick-rec]').forEach(btn => {
+        btn.addEventListener('click', () => { state.beliefRecovery = btn.dataset.pickRec; state.beliefSkipped = false; state.beliefSaved = false; render(); });
+      });
+      document.getElementById('btn-save-belief')?.addEventListener('click', () => { state.beliefSaved = true; state.beliefSkipped = false; render(); });
+      document.getElementById('btn-skip-belief')?.addEventListener('click', () => { state.beliefSkipped = true; state.beliefSaved = false; render(); });
+      document.querySelectorAll('[data-obs-mode]').forEach(btn => {
+        btn.addEventListener('click', () => { state.obsSourceMode = btn.dataset.obsMode; state.obsFeedback = null; render(); });
+      });
+      document.querySelectorAll('[data-obs-fb]').forEach(btn => {
+        btn.addEventListener('click', () => { state.obsFeedback = btn.dataset.obsFb === 'reset' ? null : btn.dataset.obsFb; render(); });
+      });
+      document.querySelectorAll('[data-ev-mode]').forEach(btn => {
+        btn.addEventListener('click', () => { state.day5EvidenceMode = btn.dataset.evMode; state.ahaChoice = null; render(); });
+      });
+      document.querySelectorAll('[data-aha]').forEach(btn => {
+        btn.addEventListener('click', () => { state.ahaChoice = btn.dataset.aha; render(); });
+      });
+      document.querySelectorAll('[data-try]').forEach(btn => {
+        btn.addEventListener('click', () => { state.tryChoice = btn.dataset.try; render(); });
+      });
+      document.querySelectorAll('[data-loop-act]').forEach(btn => {
+        btn.addEventListener('click', () => { state.loopPerformed = btn.dataset.loopAct; state.loopUseful = null; render(); });
+      });
+      document.querySelectorAll('[data-loop-use]').forEach(btn => {
+        btn.addEventListener('click', () => { state.loopUseful = btn.dataset.loopUse; render(); });
+      });
+      document.querySelectorAll('[data-ms-tab]').forEach(btn => {
+        btn.addEventListener('click', () => { state.milestoneTab = btn.dataset.msTab; render(); });
+      });
+    }
+
+    document.querySelectorAll('[role="tab"]').forEach(btn => {
+      btn.addEventListener('click', () => { state.stage = btn.dataset.stage; render(); });
+    });
+    document.getElementById('btn-lang').addEventListener('click', () => {
+      state.lang = state.lang === 'ko' ? 'en' : 'ko';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
