@@ -1002,12 +1002,19 @@
         rhythmExposed = true;
         rhythmBlended = true;
         finalChips = ko ? [`오늘 ${score}/5`, "베타 탐색 질문"] : [`Today ${score}/5`, "Exploratory Prompt"];
-      } else if (!winner.is_exploratory && winner.source_type === "open_reflection" && expTopic.lensQuestion) {
+      } else if (!winner.is_exploratory && expTopic.lensQuestion && (
+        winner.source_type === "open_reflection" ||
+        winner.source_type === "single_tag" ||
+        winner.source_type === "same_day_pair" ||
+        winner.source_type === "self_belief_clue"
+      )) {
         finalBody = `${winner.body} ${expTopic.lensQuestion}`;
         finalBadge = "exploratory";
         rhythmExposed = true;
         rhythmBlended = true;
-        finalChips = ko ? [`오늘 ${score}/5`, "베타 탐색 질문"] : [`Today ${score}/5`, "Exploratory Prompt"];
+        if (finalChips.length < 3) {
+          finalChips.push(ko ? "탐색 중" : "Exploring");
+        }
       }
     }
 
@@ -1421,8 +1428,95 @@
       }
     }
 
+    // 1b) Custom Self-Belief Recovery vs Observed Top Recovery (Honest: NEVER fabricates numeric score for free-text!)
+    const expRecCustom = (!expRec && selfBelief && selfBelief.expectedRecoveryCustom) ? String(selfBelief.expectedRecoveryCustom).trim() : null;
+    if (expRecCustom && stats.n >= 5) {
+      const bestRec = [...stats.recList]
+        .filter((r) => !dismissedTags.has(r.tag) && r.count >= 2 && r.lift >= 0.25)
+        .sort((a, b) => ((b.nextDelta ?? b.lift) - (a.nextDelta ?? a.lift)))[0];
+      if (bestRec) {
+        const id = `disc_belief_custom_rec_vs_${bestRec.tag.toLowerCase().replace(/\s+/g, "_")}`;
+        if (!dismissedIds.has(id)) {
+          const useNext = bestRec.nextCount >= 2 && bestRec.nextDelta !== null;
+          candidates.push({
+            id,
+            kind: "belief_contrast_custom",
+            tag: bestRec.tag,
+            priority: 88 - (knownIds.has(id) ? 30 : 0),
+            sampleCount: bestRec.count,
+            headline: ko
+              ? "기록 속에서 또 하나의 회복 단서가 나타났어요."
+              : "Your records surfaced another recovery clue beyond your Day 1 note.",
+            summary: ko
+              ? `처음에 '${expRecCustom}'을(를) 예상하셨지만, 실제 기록에서는 '${tagLabelFn(bestRec.tag)}'이(가) 함께한 날 컨디션이 눈에 띄게 높았어요.`
+              : `You started with "${expRecCustom}" in mind — in your actual check-ins so far, ${tagLabelFn(bestRec.tag)} stood out most clearly.`,
+            comparison: {
+              left: {
+                eyebrow: ko ? "예상한 회복" : "YOU EXPECTED",
+                title: expRecCustom,
+                metric: ko ? "직접 입력" : "Custom",
+                sub: ko ? "Day 1 메모" : "Day 1 note",
+                sample: "Day 1",
+                tone: "muted"
+              },
+              right: {
+                eyebrow: ko ? "기록이 보여준 흐름" : "YOUR RECORDS SUGGEST",
+                title: tagLabelFn(bestRec.tag),
+                metric: useNext ? formatSignedDelta(bestRec.nextDelta) : `${bestRec.avg.toFixed(1)}`,
+                sub: useNext ? (ko ? "다음 날 변화" : "Next-day change") : (ko ? "기록일 평균 (/5)" : "Avg mood (/5)"),
+                sample: `n = ${useNext ? bestRec.nextCount : bestRec.count}d`,
+                tone: "teal"
+              }
+            },
+            evidenceNote: buildEvidenceCaption(bestRec.count, lang)
+          });
+        }
+      }
+    }
+
     // 2) Self-Belief Drain vs Observed Top Drain (if user expected a different drain)
     const expDrain = selfBelief && selfBelief.expectedDrain ? selfBelief.expectedDrain : null;
+    const expDrainCustom = (!expDrain && selfBelief && selfBelief.expectedDrainCustom) ? String(selfBelief.expectedDrainCustom).trim() : null;
+    if (expDrainCustom && stats.n >= 5 && stats.drainList.length >= 1) {
+      const topDrain = stats.drainList.find((d) => d.count >= 2 && d.lift <= -0.35);
+      if (topDrain) {
+        const id = `disc_belief_custom_drain_vs_${topDrain.tag.toLowerCase().replace(/\s+/g, "_")}`;
+        if (!dismissedIds.has(id)) {
+          candidates.push({
+            id,
+            kind: "belief_drain_custom",
+            tag: topDrain.tag,
+            priority: 82 - (knownIds.has(id) ? 28 : 0),
+            sampleCount: topDrain.count,
+            headline: ko
+              ? "실제 기록에서 눈에 띄는 소모 요인이 드러났어요."
+              : "A clear energy drainer stood out in your actual logs.",
+            summary: ko
+              ? `처음에 '${expDrainCustom}'을(를) 떠올리셨지만, 실제 체크인에서는 '${tagLabelFn(topDrain.tag)}'이(가) 있던 날 에너지가 뚜렷하게 낮았어요.`
+              : `You noted "${expDrainCustom}" on Day 1 — in your actual check-ins, ${tagLabelFn(topDrain.tag)} weighed most heavily on your energy.`,
+            comparison: {
+              left: {
+                eyebrow: ko ? "예상한 소모 요인" : "YOU EXPECTED",
+                title: expDrainCustom,
+                metric: ko ? "직접 입력" : "Custom",
+                sub: ko ? "Day 1 메모" : "Day 1 note",
+                sample: "Day 1",
+                tone: "muted"
+              },
+              right: {
+                eyebrow: ko ? "실제 소모 1위" : "YOUR RECORDS SHOW",
+                title: tagLabelFn(topDrain.tag),
+                metric: `${topDrain.avg.toFixed(1)}`,
+                sub: ko ? "평균 컨디션 (/5)" : "Avg mood (/5)",
+                sample: `n = ${topDrain.count}d`,
+                tone: "rose"
+              }
+            },
+            evidenceNote: buildEvidenceCaption(topDrain.count, lang)
+          });
+        }
+      }
+    }
     if (expDrain && stats.n >= 5 && stats.drainList.length >= 1) {
       const topDrain = stats.drainList.find((d) => d.tag !== expDrain && d.count >= 2 && d.lift <= -0.35);
       const expDrainStat = stats.drainList.find((d) => d.tag === expDrain);

@@ -412,6 +412,8 @@ const {
   assert(appHtml.includes("How well do you know yourself?"));
   assert(appHtml.includes("Start with what you believe works for you."));
   assert(appHtml.includes("Not sure yet"));
+  assert(appHtml.includes('id="belief-drain-other-input"'));
+  assert(appHtml.includes('id="belief-recovery-other-input"'));
   assert(appHtml.includes('id="modal-dob-intro"'));
   assert(appHtml.includes('id="toggle-use-birthdate"'));
   assert(!appHtml.includes('id="input-birthdate-card"'), "Birthdate must not be inside check-in input view");
@@ -628,6 +630,17 @@ const {
   assert.equal(rEn.typeSection.id, rKo.typeSection.id, "EN/KR type classification must match");
   assert.equal(rEn.discoveries.length, 3);
   assert(rEn.formula && rEn.formula.whenDrained && rEn.growth && rEn.growth.leanInto);
+
+  // Custom Self-Belief ("Other" free text) produces honest comparison without fabricating numeric score
+  const customDay5 = buildProgressiveDiscovery({
+    entries: rich15.slice(0, 6),
+    selfBelief: { expectedDrain: null, expectedDrainCustom: "Commuting", expectedRecovery: null, expectedRecoveryCustom: "Music" },
+    ahaHistory: [],
+    lang: "en"
+  });
+  assert(customDay5.day5 && customDay5.day5.hasDiscovery);
+  assert.equal(customDay5.day5.comparison.left.title, "Music");
+  assert.equal(customDay5.day5.comparison.left.metric, "Custom", "Must never fabricate numeric score for custom free-text Self-Belief");
 }
 
 console.log("ALL HYBRID PERSONAL INTELLIGENCE, PROGRESSIVE DISCOVERY & YOU DECODED TESTS PASSED (1-10).");

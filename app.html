@@ -533,7 +533,7 @@
                   <i data-lucide="activity" class="w-3.5 h-3.5 text-amber-400"></i>
                   <span id="home-event-time-label">Today's Energy Window</span>
                 </span>
-                <span class="text-[11px] text-teal-200 bg-slate-900/80 px-2.5 py-0.5 rounded-full border border-teal-500/30" data-i18n="action_source_badge">Personal Data</span>
+                <span id="home-action-source-badge" class="text-[11px] text-teal-200 bg-slate-900/80 px-2.5 py-0.5 rounded-full border border-teal-500/30" data-i18n="action_source_badge">Learning</span>
               </div>
               <p id="home-event-title" class="text-sm font-semibold text-white mb-2.5"></p>
               <div class="action-highlight rounded-xl p-3.5 mb-3.5">
@@ -905,22 +905,24 @@
             <h3 data-i18n="dob_intro_title" class="font-editorial text-2xl font-medium text-white leading-tight mb-2">How well do you know yourself?</h3>
             <p data-i18n="dob_intro_desc" class="text-xs text-slate-300/90 leading-relaxed mb-5">Start with what you believe works for you. Over the next 15 days, discover what your own patterns reveal.</p>
 
-            <!-- Q1: Expected Drain (0 pre-selected) -->
+            <!-- Q1: Expected Drain (0 pre-selected + Other + Not sure yet) -->
             <div class="mb-4">
               <div class="flex items-center justify-between mb-2">
                 <label data-i18n="belief_q1" class="text-xs font-semibold text-slate-100">What tends to drain you most?</label>
                 <span data-i18n="optional_tag" class="text-[10px] text-slate-400 shrink-0">Pick 1 · Optional</span>
               </div>
               <div id="belief-drain-chips" class="flex flex-wrap gap-1.5"></div>
+              <input id="belief-drain-other-input" type="text" maxlength="40" placeholder="e.g., Commuting, Noise, Parenting" class="hidden mt-2 w-full bg-slate-900/90 border border-rose-400/40 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400" />
             </div>
 
-            <!-- Q2: Expected Recovery (0 pre-selected + Not sure yet) -->
+            <!-- Q2: Expected Recovery (0 pre-selected + Other + Not sure yet) -->
             <div class="mb-5">
               <div class="flex items-center justify-between mb-2">
                 <label data-i18n="belief_q2" class="text-xs font-semibold text-slate-100">What usually helps you feel better?</label>
                 <span data-i18n="optional_tag" class="text-[10px] text-slate-400 shrink-0">Pick 1 · Optional</span>
               </div>
               <div id="belief-recovery-chips" class="flex flex-wrap gap-1.5"></div>
+              <input id="belief-recovery-other-input" type="text" maxlength="40" placeholder="e.g., Music, Alone time, Short nap" class="hidden mt-2 w-full bg-slate-900/90 border border-teal-400/40 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400" />
             </div>
 
             <!-- Optional Birthdate -->
@@ -1102,7 +1104,7 @@
         input_note_ph: '예: 오후 미팅 전에 잠깐 걸었더니 머리가 맑아짐',
         input_submit: '오늘의 인사이트 보기',
         home_title: '나의 현황', home_rescue_btn: '에너지가 떨어졌나요?',
-        action_source_badge: '내 기록 기반', action_badge: '가볍게 해볼 제안 · SOMETHING TO TRY',
+        action_source_badge: '분석 중', action_badge: '가볍게 해볼 제안 · SOMETHING TO TRY',
         home_accept: '한번 해볼게요', home_alt: '다른 제안 보기',
         stat_avg: '평균 기분', stat_days: '완료된 기록', stat_booster: '1순위 회복법',
         home_chart_title: '기분 추이 vs. 내 평균', home_recent_title: '최근 기록', home_log_today: '+ 오늘의 기록',
@@ -1148,7 +1150,7 @@
         input_note_ph: 'e.g., 5-min walk cleared my head before the meeting',
         input_submit: "See today's insight",
         home_title: 'My Overview', home_rescue_btn: 'Low energy?',
-        action_source_badge: 'From Your Logs', action_badge: 'SOMETHING TO TRY',
+        action_source_badge: 'Learning', action_badge: 'SOMETHING TO TRY',
         home_accept: 'I might try this', home_alt: 'Another idea',
         stat_avg: 'Avg Mood', stat_days: 'Check-ins Completed', stat_booster: '#1 Booster',
         home_chart_title: 'Mood Trend vs. Baseline', home_recent_title: 'Recent Check-ins', home_log_today: '+ Check in',
@@ -1240,8 +1242,17 @@
     let realStateSnapshot = null;
     let recentCheckinsOpen = false;
     let draftBeliefDrain = null;
+    let draftBeliefDrainUnsure = false;
     let draftBeliefRecovery = null;
     let draftBeliefUnsure = false;
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     let state = {
       lang: 'en',
@@ -2470,22 +2481,58 @@
       const ko = state.lang === 'ko';
       const drainWrap = document.getElementById('belief-drain-chips');
       const recWrap = document.getElementById('belief-recovery-chips');
+      const drainOtherInput = document.getElementById('belief-drain-other-input');
+      const recOtherInput = document.getElementById('belief-recovery-other-input');
       if (!drainWrap || !recWrap) return;
 
       drainWrap.innerHTML = '';
       ALL_TAGS.filter(t => t.type === 'trigger').forEach(tag => {
-        const isSel = draftBeliefDrain === tag.id;
+        const isSel = !draftBeliefDrainUnsure && draftBeliefDrain === tag.id;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.beliefDrain = tag.id;
         btn.className = `chip-btn inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border ${isSel ? 'selected-drain' : 'bg-slate-900/75 border-slate-700/80 text-slate-300 hover:border-rose-400/50'}`;
         btn.innerHTML = `<i data-lucide="${tag.icon}" class="w-3.5 h-3.5 shrink-0 ${isSel ? 'text-rose-300' : 'text-slate-400'}"></i><span>${tagLabel(tag.id)}</span>`;
         btn.addEventListener('click', () => {
+          draftBeliefDrainUnsure = false;
           draftBeliefDrain = draftBeliefDrain === tag.id ? null : tag.id;
           renderBeliefChips();
         });
         drainWrap.appendChild(btn);
       });
+
+      // Q1 "Other" chip (reveals 1-line custom input ONLY when selected)
+      const isDrainOther = !draftBeliefDrainUnsure && draftBeliefDrain === '__other__';
+      const drainOtherBtn = document.createElement('button');
+      drainOtherBtn.type = 'button';
+      drainOtherBtn.dataset.beliefDrainOther = '1';
+      drainOtherBtn.className = `chip-btn inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border ${isDrainOther ? 'selected-drain' : 'bg-slate-900/75 border-slate-700/80 text-slate-300 hover:border-rose-400/50'}`;
+      drainOtherBtn.innerHTML = `<i data-lucide="pen-line" class="w-3.5 h-3.5 shrink-0 ${isDrainOther ? 'text-rose-300' : 'text-slate-400'}"></i><span>${ko ? '기타' : 'Other'}</span>`;
+      drainOtherBtn.addEventListener('click', () => {
+        draftBeliefDrainUnsure = false;
+        draftBeliefDrain = draftBeliefDrain === '__other__' ? null : '__other__';
+        renderBeliefChips();
+        if (draftBeliefDrain === '__other__') setTimeout(() => drainOtherInput?.focus(), 20);
+      });
+      drainWrap.appendChild(drainOtherBtn);
+
+      // Q1 "Not sure yet" chip
+      const drainUnsureBtn = document.createElement('button');
+      drainUnsureBtn.type = 'button';
+      drainUnsureBtn.dataset.beliefDrainUnsure = '1';
+      drainUnsureBtn.className = `chip-btn inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border ${draftBeliefDrainUnsure ? 'selected-none' : 'bg-slate-900/75 border-slate-700/80 text-slate-400 hover:border-slate-500'}`;
+      drainUnsureBtn.innerHTML = `<i data-lucide="help-circle" class="w-3.5 h-3.5 shrink-0 ${draftBeliefDrainUnsure ? 'text-slate-200' : 'text-slate-500'}"></i><span>${ko ? '아직 잘 모르겠어요' : 'Not sure yet'}</span>`;
+      drainUnsureBtn.addEventListener('click', () => {
+        draftBeliefDrainUnsure = !draftBeliefDrainUnsure;
+        if (draftBeliefDrainUnsure) draftBeliefDrain = null;
+        renderBeliefChips();
+      });
+      drainWrap.appendChild(drainUnsureBtn);
+
+      if (drainOtherInput) {
+        drainOtherInput.placeholder = ko ? '예: 출퇴근, 소음, 육아 (직접 입력)' : 'e.g., Commuting, Noise, Parenting';
+        drainOtherInput.classList.toggle('hidden', !isDrainOther);
+      }
 
       recWrap.innerHTML = '';
       ALL_TAGS.filter(t => t.type === 'booster').forEach(tag => {
@@ -2503,7 +2550,22 @@
         recWrap.appendChild(btn);
       });
 
-      // "Not sure yet" chip (saves expectedRecovery: null — NEVER invents a default)
+      // Q2 "Other" chip (reveals 1-line custom input ONLY when selected)
+      const isRecOther = !draftBeliefUnsure && draftBeliefRecovery === '__other__';
+      const recOtherBtn = document.createElement('button');
+      recOtherBtn.type = 'button';
+      recOtherBtn.dataset.beliefRecoveryOther = '1';
+      recOtherBtn.className = `chip-btn inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border ${isRecOther ? 'selected' : 'bg-slate-900/75 border-slate-700/80 text-slate-300 hover:border-teal-400/50'}`;
+      recOtherBtn.innerHTML = `<i data-lucide="pen-line" class="w-3.5 h-3.5 shrink-0 ${isRecOther ? 'text-teal-300' : 'text-slate-400'}"></i><span>${ko ? '기타' : 'Other'}</span>`;
+      recOtherBtn.addEventListener('click', () => {
+        draftBeliefUnsure = false;
+        draftBeliefRecovery = draftBeliefRecovery === '__other__' ? null : '__other__';
+        renderBeliefChips();
+        if (draftBeliefRecovery === '__other__') setTimeout(() => recOtherInput?.focus(), 20);
+      });
+      recWrap.appendChild(recOtherBtn);
+
+      // Q2 "Not sure yet" chip (saves expectedRecovery: null — NEVER invents a default)
       const unsureBtn = document.createElement('button');
       unsureBtn.type = 'button';
       unsureBtn.dataset.beliefUnsure = '1';
@@ -2516,19 +2578,32 @@
       });
       recWrap.appendChild(unsureBtn);
 
+      if (recOtherInput) {
+        recOtherInput.placeholder = ko ? '예: 음악, 혼자 있는 시간, 낮잠 (직접 입력)' : 'e.g., Music, Alone time, Short nap';
+        recOtherInput.classList.toggle('hidden', !isRecOther);
+      }
+
       if (window.lucide) window.lucide.createIcons();
     }
 
     function openDay1DiscoveryModal(prefillFromState = false) {
       // Real Day 1 prompt ALWAYS starts with ZERO pre-selected chips!
+      const drainOtherInput = document.getElementById('belief-drain-other-input');
+      const recOtherInput = document.getElementById('belief-recovery-other-input');
       if (prefillFromState && state.selfBelief) {
-        draftBeliefDrain = state.selfBelief.expectedDrain || null;
-        draftBeliefRecovery = state.selfBelief.expectedRecovery || null;
-        draftBeliefUnsure = Boolean(state.selfBelief.answeredAt && !state.selfBelief.expectedRecovery);
+        draftBeliefDrain = state.selfBelief.expectedDrain || (state.selfBelief.expectedDrainCustom ? '__other__' : null);
+        draftBeliefDrainUnsure = Boolean(state.selfBelief.answeredAt && !state.selfBelief.expectedDrain && !state.selfBelief.expectedDrainCustom);
+        draftBeliefRecovery = state.selfBelief.expectedRecovery || (state.selfBelief.expectedRecoveryCustom ? '__other__' : null);
+        draftBeliefUnsure = Boolean(state.selfBelief.answeredAt && !state.selfBelief.expectedRecovery && !state.selfBelief.expectedRecoveryCustom);
+        if (drainOtherInput) drainOtherInput.value = state.selfBelief.expectedDrainCustom || '';
+        if (recOtherInput) recOtherInput.value = state.selfBelief.expectedRecoveryCustom || '';
       } else {
         draftBeliefDrain = null;
+        draftBeliefDrainUnsure = false;
         draftBeliefRecovery = null;
         draftBeliefUnsure = false;
+        if (drainOtherInput) drainOtherInput.value = '';
+        if (recOtherInput) recOtherInput.value = '';
       }
       renderBeliefChips();
       renderBirthdatePicker('dob-intro-picker', 'dob-intro-input', prefillFromState ? (state.birthDate || '') : '');
@@ -2638,17 +2713,19 @@
           : tile.tone === 'amber'
             ? 'text-amber-300/90'
             : 'text-slate-400';
+      const isShortNumeric = /^[+\-−]?\d/.test(String(tile.metric || '').trim());
+      const metricSizeCls = isShortNumeric ? 'text-3xl' : 'text-xl';
       return `
         <div class="compare-tile ${toneCls} flex flex-col justify-between">
           <div>
-            <p class="text-[10px] font-bold uppercase tracking-[0.14em] ${eyebrowColor} mb-1">${tile.eyebrow}</p>
-            <p class="text-xs font-semibold text-white truncate">${tile.title}</p>
+            <p class="text-[10px] font-bold uppercase tracking-[0.14em] ${eyebrowColor} mb-1">${escapeHtml(tile.eyebrow)}</p>
+            <p class="text-xs font-semibold text-white truncate">${escapeHtml(tile.title)}</p>
           </div>
           <div class="mt-3 pt-2.5 border-t border-slate-800/70">
-            <p class="text-3xl font-semibold tracking-tight tabular-nums leading-none ${metricColor}">${tile.metric}</p>
+            <p class="${metricSizeCls} font-semibold tracking-tight tabular-nums leading-none ${metricColor}">${escapeHtml(tile.metric)}</p>
             <div class="flex items-center justify-between gap-1.5 mt-1.5">
-              <span class="text-[11px] text-slate-400 truncate">${tile.sub}</span>
-              <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-800 tabular-nums shrink-0">${tile.sample}</span>
+              <span class="text-[11px] text-slate-400 truncate">${escapeHtml(tile.sub)}</span>
+              <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-800 tabular-nums shrink-0">${escapeHtml(tile.sample)}</span>
             </div>
           </div>
         </div>`;
@@ -2732,10 +2809,10 @@
             </span>
             <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-900/90 text-slate-300 border border-slate-700/80">${dayTag} · ${ko ? '내 기록 기반' : 'From your logs'}</span>
           </div>
-          <h3 class="font-editorial text-xl sm:text-[22px] font-medium text-white leading-snug mb-1.5">${disc.headline}</h3>
-          <p class="text-xs text-slate-300/95 leading-relaxed">${disc.summary}</p>
+          <h3 class="font-editorial text-xl sm:text-[22px] font-medium text-white leading-snug mb-1.5">${escapeHtml(disc.headline)}</h3>
+          <p class="text-xs text-slate-300/95 leading-relaxed">${escapeHtml(disc.summary)}</p>
           ${compareHtml}
-          <p class="text-[11px] text-slate-400 mb-3">${disc.evidenceNote}</p>
+          <p class="text-[11px] text-slate-400 mb-3">${escapeHtml(disc.evidenceNote)}</p>
           ${ahaHtml}
         </div>`;
     }
@@ -2914,16 +2991,19 @@
 
       const dayProgressPill = a.calendarDay > 0
         ? (ko
-            ? `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays}회 체크인`
-            : `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays} check-in${a.uniqueDays === 1 ? '' : 's'}`)
-        : (ko ? 'Day 1 of 15' : 'Day 1 of 15');
+            ? `Day ${Math.min(15, a.calendarDay)} of 15 · 15회 중 ${a.uniqueDays}회 기록`
+            : `Day ${Math.min(15, a.calendarDay)} of 15 · ${a.uniqueDays} of 15 check-ins`)
+        : 'Day 1 of 15';
 
-      const isExpBadge = obs.source_badge === 'exploratory' || Boolean(obs.rhythm_exposed);
-      const sourcePillHtml = isExpBadge
-        ? `<span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/35"><i data-lucide="compass" class="w-3 h-3"></i>${ko ? '탐색 질문' : 'Exploratory Prompt'}</span>`
-        : `<span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-200 border border-teal-400/35"><span class="w-1.5 h-1.5 rounded-full bg-teal-300"></span>${ko ? '내 기록 기반' : 'From Your Logs'}</span>`;
+      const isExpBadge = tier === 0 && (obs.source_badge === 'exploratory' || Boolean(obs.rhythm_exposed));
+      // Progressive maturity badge: Day 1-4 "탐색 중 / Exploring" -> Day 5-14 "분석 중 / Learning" -> Day 15+ none (clean)
+      const sourcePillHtml = tier === 0
+        ? `<span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/35"><i data-lucide="compass" class="w-3 h-3"></i>${ko ? '탐색 중' : 'Exploring'}</span>`
+        : tier < 3
+          ? `<span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-200 border border-teal-400/35"><span class="w-1.5 h-1.5 rounded-full bg-teal-300"></span>${ko ? '분석 중' : 'Learning'}</span>`
+          : '';
       const chipsHtml = Array.isArray(obs.evidence_chips) && obs.evidence_chips.length
-        ? `<div class="flex flex-wrap gap-1.5 mb-3">${obs.evidence_chips.map(c => `<span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-950/75 text-slate-300 border border-slate-800">${c}</span>`).join('')}</div>`
+        ? `<div class="flex flex-wrap gap-1.5 mb-3">${obs.evidence_chips.map(c => `<span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-950/75 text-slate-300 border border-slate-800">${escapeHtml(c)}</span>`).join('')}</div>`
         : '';
 
       const fb = (state.obsFeedback && state.obsFeedback.dateISO === todayISO) ? state.obsFeedback : null;
@@ -2980,6 +3060,8 @@
           })
         : null;
 
+      const actionSourceBadge = document.getElementById('home-action-source-badge');
+      if (actionSourceBadge) actionSourceBadge.classList.toggle('hidden', tier >= 3);
       // --- STAGE A: Tier 0 (Day 1~4 — Daily Observation focus) ---
       if (tier === 0) {
         const dLeft = Math.max(1, 5 - a.uniqueDays);
@@ -3558,10 +3640,12 @@
       const beliefEl = document.getElementById('settings-belief-summary');
       if (beliefEl) {
         const sb = state.selfBelief;
-        if (sb && (sb.expectedDrain || sb.expectedRecovery)) {
+        const drainDisplay = sb ? (sb.expectedDrain ? tagLabel(sb.expectedDrain) : (sb.expectedDrainCustom || '')) : '';
+        const recDisplay = sb ? (sb.expectedRecovery ? tagLabel(sb.expectedRecovery) : (sb.expectedRecoveryCustom || '')) : '';
+        if (drainDisplay || recDisplay) {
           const parts = [];
-          if (sb.expectedDrain) parts.push(`${ko ? '소모' : 'Drain'}: ${tagLabel(sb.expectedDrain)}`);
-          if (sb.expectedRecovery) parts.push(`${ko ? '회복' : 'Recovery'}: ${tagLabel(sb.expectedRecovery)}`);
+          if (drainDisplay) parts.push(`${ko ? '소모' : 'Drain'}: ${drainDisplay}`);
+          if (recDisplay) parts.push(`${ko ? '회복' : 'Recovery'}: ${recDisplay}`);
           beliefEl.textContent = parts.join(' · ');
         } else {
           beliefEl.textContent = ko ? '아직 설정하지 않았어요 (선택)' : 'Not set yet (optional)';
@@ -4254,12 +4338,16 @@
       });
       document.getElementById('btn-dob-continue')?.addEventListener('click', () => {
         const dobVal = (document.getElementById('dob-intro-input')?.value || '').trim();
+        const customDrain = draftBeliefDrain === '__other__' ? (document.getElementById('belief-drain-other-input')?.value || '').trim().slice(0, 40) : '';
+        const customRec = draftBeliefRecovery === '__other__' ? (document.getElementById('belief-recovery-other-input')?.value || '').trim().slice(0, 40) : '';
         state.dobPromptSeen = true;
-        // Save Self-Belief ONLY if user picked something (Not sure yet / Skip saves null — NEVER invents a default)
-        if (draftBeliefDrain || draftBeliefRecovery || draftBeliefUnsure) {
+        // Save Self-Belief ONLY if user picked or typed something (Not sure yet / Skip saves null — NEVER invents a default)
+        if (draftBeliefDrain || draftBeliefDrainUnsure || customDrain || draftBeliefRecovery || draftBeliefUnsure || customRec) {
           state.selfBelief = {
-            expectedDrain: draftBeliefDrain || null,
-            expectedRecovery: draftBeliefUnsure ? null : (draftBeliefRecovery || null),
+            expectedDrain: (draftBeliefDrainUnsure || draftBeliefDrain === '__other__') ? null : (draftBeliefDrain || null),
+            expectedDrainCustom: (!draftBeliefDrainUnsure && customDrain) ? customDrain : null,
+            expectedRecovery: (draftBeliefUnsure || draftBeliefRecovery === '__other__') ? null : (draftBeliefRecovery || null),
+            expectedRecoveryCustom: (!draftBeliefUnsure && customRec) ? customRec : null,
             answeredAt: new Date().toISOString()
           };
         }
