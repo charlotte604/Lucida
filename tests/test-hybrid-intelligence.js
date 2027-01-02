@@ -15,6 +15,8 @@ const {
   buildCausalPreCheckinModels,
   selectDailyObservation,
   buildPersonalEnergyHeadline,
+  buildProgressiveDiscovery,
+  buildYouDecodedReport,
   evaluateShadowLogs
 } = intel;
 
@@ -406,13 +408,30 @@ const {
   assert(!appHtml.includes("Lucida · Beta Cloud"), "Beta Cloud label must be replaced with Lucida");
   assert(!appHtml.includes("Quarterly Presentation"), "Mock calendar events must not exist");
 
-  // Simplified Day 1 optional birthdate UX & Settings toggle
-  assert(appHtml.includes("Getting to know you better."));
-  assert(appHtml.includes("A little more about you can help Lucida explore the patterns that make you unique."));
+  // Day 1 Self-Belief + Optional Birthdate UX (zero pre-selection!) & Settings toggle
+  assert(appHtml.includes("How well do you know yourself?"));
+  assert(appHtml.includes("Start with what you believe works for you."));
+  assert(appHtml.includes("Not sure yet"));
   assert(appHtml.includes('id="modal-dob-intro"'));
   assert(appHtml.includes('id="toggle-use-birthdate"'));
   assert(!appHtml.includes('id="input-birthdate-card"'), "Birthdate must not be inside check-in input view");
   assert(!appHtml.includes('id="home-inline-birthdate"'), "No birthdate lock/inline prompt on Home view");
+
+  // Section 7 Bug Fix Regression Checks
+  assert(!appHtml.includes("highMeetingEntries"), "highMeetingEntries ReferenceError bug must be completely removed");
+  assert(!appHtml.includes("|| 'Nature'"), "Blind Nature fallback must not exist");
+  assert(!appHtml.includes('type="date"'), "Native type=date must not exist anywhere in app.html (use language-aware 3-select picker)");
+  assert(appHtml.includes("isSimulating"), "Dev simulator must isolate real user state");
+  assert(appHtml.includes('id="btn-exit-sim"'), "Dev toolbar must include Exit Sim button");
+
+  // A-ha 3-button, Closed Loop, You, Decoded., PNG/PDF Export
+  assert(appHtml.includes("This is new to me."));
+  assert(appHtml.includes("I already knew this."));
+  assert(appHtml.includes("This doesn't feel like me."));
+  assert(appHtml.includes("You, Decoded."));
+  assert(appHtml.includes("Your personal blueprint for living better."));
+  assert(appHtml.includes("exportYouDecodedPng"));
+  assert(appHtml.includes("@media print"));
 
   // 1-Tap feedback copy & Chart.js spanGaps: false
   assert(appHtml.includes("That sounds like me."));
@@ -422,4 +441,193 @@ const {
   assert(appHtml.includes("spanGaps: false"));
 }
 
-console.log("ALL HYBRID PERSONAL INTELLIGENCE & REGRESSION TESTS PASSED (1-7).");
+// ---------------------------------------------------------------------------
+// 8. Day 1-4 Anchor+Lens Fusion, Memo Continuity & Closed Loop Auto-Detection
+// ---------------------------------------------------------------------------
+{
+  // Closed-loop auto-detection when today's check-in already includes accepted try tag
+  const clEntries = [
+    { dateISO: "2027-01-01", emotionScale: 2, drainTags: ["Heavy meetings"], recoveryTags: ["Coffee"] },
+    { dateISO: "2027-01-02", emotionScale: 4, drainTags: [], recoveryTags: ["Nature"], shortComment: "Walked outside" }
+  ];
+  const obsAuto = selectDailyObservation({
+    entries: clEntries,
+    analysis: { boosters: [], triggers: [] },
+    recentObservations: [],
+    pendingTryAction: { tag: "Nature", acceptedDateISO: "2027-01-01" },
+    lang: "en",
+    mode: "hybrid",
+    birthDate: "",
+    useBirthdate: false,
+    targetDate: new Date(2027, 0, 2)
+  });
+  assert.equal(obsAuto.source_type, "closed_loop_auto");
+  assert.equal(obsAuto.source_badge, "logs");
+  assert.equal(obsAuto.rhythm_exposed, false);
+
+  // Exploratory badge clearly marked whenever hybrid exploratory prompt is used
+  const neutralDay1 = [{ dateISO: "2027-01-05", emotionScale: 3, drainTags: [], recoveryTags: [] }];
+  const obsExp = selectDailyObservation({
+    entries: neutralDay1,
+    analysis: { boosters: [], triggers: [] },
+    recentObservations: [],
+    lang: "en",
+    mode: "hybrid",
+    birthDate: "1991-06-04",
+    useBirthdate: true,
+    targetDate: new Date(2027, 0, 5)
+  });
+  assert.equal(obsExp.source_badge, "exploratory");
+  assert.equal(obsExp.rhythm_exposed, true);
+}
+
+// ---------------------------------------------------------------------------
+// 9. Day 5/10/15 Progressive Discovery, Self-Belief Contrast, A-ha Filtering & No Fabrication
+// ---------------------------------------------------------------------------
+{
+  const contrastEntries = [
+    { dateISO: "2027-01-01", emotionScale: 3, drainTags: ["Heavy meetings"], recoveryTags: ["Coffee"] },
+    { dateISO: "2027-01-02", emotionScale: 2, drainTags: ["Heavy meetings"], recoveryTags: ["Nature"] },
+    { dateISO: "2027-01-03", emotionScale: 4, drainTags: [], recoveryTags: ["Nature"] },
+    { dateISO: "2027-01-04", emotionScale: 3, drainTags: ["Workload"], recoveryTags: ["Coffee"] },
+    { dateISO: "2027-01-05", emotionScale: 2, drainTags: ["Workload"], recoveryTags: ["Nature"] },
+    { dateISO: "2027-01-06", emotionScale: 4, drainTags: [], recoveryTags: ["Nature"] }
+  ];
+  const readiness = computeReadinessTier(contrastEntries, 0, new Date(2027, 0, 6));
+  const progWithBelief = buildProgressiveDiscovery({
+    entries: contrastEntries,
+    analysis: { readiness, boosters: [{ tag: "Nature", count: 4, avg: 3.0, lift: 0.2 }], triggers: [] },
+    selfBelief: { expectedDrain: "Workload", expectedRecovery: "Coffee" },
+    ahaHistory: [],
+    lang: "en"
+  });
+  assert(progWithBelief.day5 && progWithBelief.day5.hasDiscovery);
+  assert.equal(progWithBelief.day5.kind, "belief_contrast_nextday");
+  assert.equal(progWithBelief.day5.comparison.left.title, "Coffee");
+  assert.equal(progWithBelief.day5.comparison.right.title, "Nature");
+  assert(!/validated/i.test(progWithBelief.day5.evidenceNote), "Must never claim validated on small samples");
+
+  // Skipped Self-Belief (null) must NEVER fabricate "YOU EXPECTED" contrast
+  const progSkippedBelief = buildProgressiveDiscovery({
+    entries: contrastEntries,
+    analysis: { readiness, boosters: [], triggers: [] },
+    selfBelief: null,
+    ahaHistory: [],
+    lang: "en"
+  });
+  assert(progSkippedBelief.day5 && progSkippedBelief.day5.kind !== "belief_contrast_nextday", "Skipped Self-Belief must never fabricate expectation contrast");
+
+  // A-ha "off" rating must remove dismissed discovery on next evaluation
+  const dismissedId = progWithBelief.day5.id;
+  const progAfterOff = buildProgressiveDiscovery({
+    entries: contrastEntries,
+    analysis: { readiness, boosters: [], triggers: [] },
+    selfBelief: { expectedDrain: "Workload", expectedRecovery: "Coffee" },
+    ahaHistory: [{ discovery_id: dismissedId, tag: "Nature", rating: "off", accuracy: false, novelty: false }],
+    lang: "en"
+  });
+  assert(!progAfterOff.day5 || progAfterOff.day5.id !== dismissedId, "Dismissed A-ha discovery must be excluded");
+
+  // Flat / thin data -> honest no-discovery state (never fabricates)
+  const flat5 = [1, 2, 3, 4, 5].map((d) => ({
+    dateISO: `2027-01-0${d}`,
+    emotionScale: 3,
+    drainTags: ["Workload"],
+    recoveryTags: ["Coffee"]
+  }));
+  const progFlat = buildProgressiveDiscovery({
+    entries: flat5,
+    analysis: { readiness: computeReadinessTier(flat5, 0, new Date(2027, 0, 5)), boosters: [], triggers: [] },
+    selfBelief: { expectedDrain: "Workload", expectedRecovery: "Coffee" },
+    ahaHistory: [],
+    lang: "en"
+  });
+  assert.equal(progFlat.day5.hasDiscovery, false, "Flat identical data must not fabricate a discovery");
+
+  // Day 10 activeSpotlight MUST prioritize the newest unlocked Day 10 discovery over Day 5
+  const rich10 = [
+    { dateISO: "2027-01-01", emotionScale: 3, drainTags: ["Heavy meetings"], recoveryTags: ["Coffee"] },
+    { dateISO: "2027-01-02", emotionScale: 2, drainTags: ["Heavy meetings", "Overthinking"], recoveryTags: ["Nature"] },
+    { dateISO: "2027-01-03", emotionScale: 4, drainTags: [], recoveryTags: ["Nature", "Small win"] },
+    { dateISO: "2027-01-04", emotionScale: 3, drainTags: ["Workload"], recoveryTags: ["Coffee"] },
+    { dateISO: "2027-01-05", emotionScale: 2, drainTags: ["Heavy meetings"], recoveryTags: ["Nature"] },
+    { dateISO: "2027-01-06", emotionScale: 5, drainTags: [], recoveryTags: ["Nature"] },
+    { dateISO: "2027-01-07", emotionScale: 2, drainTags: ["Poor sleep"], recoveryTags: ["None"] },
+    { dateISO: "2027-01-08", emotionScale: 2, drainTags: ["Workload"], recoveryTags: ["Warm bath"] },
+    { dateISO: "2027-01-09", emotionScale: 4, drainTags: [], recoveryTags: ["Exercise"] },
+    { dateISO: "2027-01-10", emotionScale: 3, drainTags: ["Heavy meetings"], recoveryTags: ["Coffee"] }
+  ];
+  const prog10 = buildProgressiveDiscovery({
+    entries: rich10,
+    analysis: { readiness: computeReadinessTier(rich10, 0, new Date(2027, 0, 10)), boosters: [], triggers: [] },
+    selfBelief: { expectedDrain: "Workload", expectedRecovery: "Coffee" },
+    ahaHistory: [],
+    lang: "en"
+  });
+  assert(prog10.day5 && prog10.day5.hasDiscovery);
+  assert(prog10.day10 && prog10.day10.hasDiscovery);
+  assert.notEqual(prog10.day5.id, prog10.day10.id, "Day 10 discovery must be distinct from Day 5");
+  assert.equal(prog10.activeSpotlight.milestone, "day10", "Day 10 spotlight must prioritize the newest unlocked Day 10 discovery");
+}
+
+// ---------------------------------------------------------------------------
+// 10. Day 15 "You, Decoded." Report — 4 Sections, Still Emerging & 0% Biorhythm
+// ---------------------------------------------------------------------------
+{
+  // Sparse data -> Still Emerging (never blind Nature default!)
+  const sparse3 = [
+    { dateISO: "2027-01-01", emotionScale: 3, drainTags: [], recoveryTags: [] },
+    { dateISO: "2027-01-02", emotionScale: 3, drainTags: [], recoveryTags: [] },
+    { dateISO: "2027-01-03", emotionScale: 3, drainTags: [], recoveryTags: [] }
+  ];
+  const sparseReport = buildYouDecodedReport({
+    entries: sparse3,
+    analysis: { readiness: computeReadinessTier(sparse3, 0, new Date(2027, 0, 3)), boosters: [], triggers: [] },
+    lang: "en"
+  });
+  assert.equal(sparseReport.title, "You, Decoded.");
+  assert.equal(sparseReport.biorhythmWeight, 0);
+  assert.equal(sparseReport.typeSection.id, "still_emerging");
+  assert.equal(sparseReport.discoveries.length, 3);
+  assert(sparseReport.discoveries.every((d) => d.status === "insufficient"));
+
+  // Full 15-day report with a 1-day missing gap -> unlocked, 4 complete sections, EN/KR parity
+  const rich15 = Array.from({ length: 15 }, (_, i) => {
+    const dayNum = i >= 6 ? i + 2 : i + 1; // skip Jan 7 (1 missing day)
+    return {
+      dateISO: `2027-01-${String(dayNum).padStart(2, "0")}`,
+      emotionScale: i % 3 === 0 ? 2 : i % 3 === 1 ? 4 : 5,
+      drainTags: i % 3 === 0 ? ["Heavy meetings"] : [],
+      recoveryTags: i % 3 === 0 ? ["Nature"] : i % 3 === 1 ? ["Nature", "Small win"] : ["Coffee"]
+    };
+  });
+  const rEn = buildYouDecodedReport({
+    entries: rich15,
+    analysis: {
+      readiness: computeReadinessTier(rich15, 2, new Date(2027, 0, 16)),
+      boosters: [{ tag: "Nature", count: 10, avg: 3.6, lift: 0.4 }],
+      triggers: [{ tag: "Heavy meetings", count: 5, avg: 2.0, lift: -1.6 }]
+    },
+    selfBelief: { expectedDrain: "Workload", expectedRecovery: "Coffee" },
+    lang: "en"
+  });
+  const rKo = buildYouDecodedReport({
+    entries: rich15,
+    analysis: {
+      readiness: computeReadinessTier(rich15, 2, new Date(2027, 0, 16)),
+      boosters: [{ tag: "Nature", count: 10, avg: 3.6, lift: 0.4 }],
+      triggers: [{ tag: "Heavy meetings", count: 5, avg: 2.0, lift: -1.6 }]
+    },
+    selfBelief: { expectedDrain: "Workload", expectedRecovery: "Coffee" },
+    lang: "ko"
+  });
+  assert.equal(rEn.isUnlocked, true);
+  assert.equal(rEn.uniqueDays, 15);
+  assert.equal(rEn.missingDays, 1);
+  assert.equal(rEn.biorhythmWeight, 0);
+  assert.equal(rEn.typeSection.id, rKo.typeSection.id, "EN/KR type classification must match");
+  assert.equal(rEn.discoveries.length, 3);
+  assert(rEn.formula && rEn.formula.whenDrained && rEn.growth && rEn.growth.leanInto);
+}
+
+console.log("ALL HYBRID PERSONAL INTELLIGENCE, PROGRESSIVE DISCOVERY & YOU DECODED TESTS PASSED (1-10).");

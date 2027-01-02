@@ -17,5 +17,8 @@ window.LUCIDA_APP_CONFIG = Object.freeze({
     biorhythmMode: "hybrid",
     modelVersion: "rhythm-exp-v1"
   }),
+  features: Object.freeze({
+    showCalendarBetaCard: false
+  }),
   emulator: null
 });
